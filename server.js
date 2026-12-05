@@ -12,6 +12,7 @@ const { timeoutTick } = require('./bot');
 const PROFILES = require('./profiles');
 
 const app = express();
+app.set('trust proxy', 1); // Render je ispred servera: prava IP adresa igraca (za zakljucavanje posle pogresnih lozinki)
 const server = http.createServer(app);
 const io = new Server(server);
 
@@ -31,6 +32,7 @@ function adminOk(req) {
   if (!pass || pass.length < 6) return 'off';
   const ip = req.ip || 'x', f = adminFails.get(ip) || { n: 0, until: 0 };
   if (f.until > Date.now()) return 'wait';
+  if (!req.get('x-admin')) return 'bad'; // prazna lozinka se ne racuna kao pogresan pokusaj
   const a = crypto.createHash('sha256').update(String(req.get('x-admin') || '')).digest();
   const b = crypto.createHash('sha256').update(pass).digest();
   if (crypto.timingSafeEqual(a, b)) { adminFails.delete(ip); return 'ok'; }

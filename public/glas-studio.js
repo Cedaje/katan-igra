@@ -40,10 +40,10 @@
       showUsage(j.usage, j.db);
       await loadList();
       if (!st) newScene();
-    } catch (e) { $('login').classList.remove('hidden'); $('passErr').textContent = p ? e.message : ''; }
+    } catch (e) { sessionStorage.removeItem('gl_admin'); pass = ''; $('login').classList.remove('hidden'); $('passErr').textContent = p ? e.message : ''; $('pass').disabled = false; $('pass').focus(); }
   }
-  $('passBtn').onclick = () => login($('pass').value);
-  $('pass').onkeydown = (e) => e.key === 'Enter' && login($('pass').value);
+  $('passBtn').onclick = () => { if ($('pass').value) login($('pass').value); else $('passErr').textContent = 'Upiši lozinku.'; };
+  $('pass').onkeydown = (e) => { if (e.key === 'Enter') $('passBtn').click(); };
   const mb = (n) => (n / 1048576).toFixed(n > 1048576 * 10 ? 0 : 1) + ' MB';
   function showUsage(n, db) { $('usage').innerHTML = `Zauzeto: <b>${mb(n || 0)}</b>${db ? ' od 500 MB besplatne baze' : ''}. Kraće scene (do 2 minuta) zauzimaju manje mesta.`; }
 
@@ -463,5 +463,6 @@
   });
   window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   window.addEventListener('resize', () => drawTl());
-  login(pass);
+  // bez sacuvane lozinke samo pokazi polje (prazan pokusaj bi se racunao kao pogresna lozinka)
+  if (pass) login(pass); else { $('login').classList.remove('hidden'); setTimeout(() => $('pass').focus(), 50); }
 })();

@@ -103,7 +103,7 @@ const GLE = (() => {
             if (Math.abs(d) > 0.25) v.currentTime = t; else v.playbackRate = Math.max(0.95, Math.min(1.05, 1 + d * 0.6));
           }
         }
-        if (this.onTime) this.onTime(Math.max(this.from, t));
+        if (this.onTime) this.onTime(t);
         if (t >= this.to) { const cb = this.onEnd; this.stop(); if (cb) cb(); return; }
         this.raf = requestAnimationFrame(loop);
       };

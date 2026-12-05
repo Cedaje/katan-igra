@@ -227,9 +227,10 @@ const GL = (() => {
     const my = new Set(recIds || []);
     const l = sc.lines.find((x) => t >= x.s && t <= x.e);
     if (l) { const c = charOf(sc, l.ch), act = my.has(l.id); const p = Math.min(1, (t - l.s) / (l.e - l.s));
-      sub.innerHTML = `<span class="${act ? 'act' : ''}"><em style="color:${c.color}">${esc(c.name)}:</em> ${esc(l.text || '…')}</span>${act ? `<u style="width:${p * 100}%"></u>` : ''}`;
+      sub.innerHTML = `<span class="${act ? 'gl-act' : ''}"><em style="color:${c.color}">${esc(c.name)}:</em> ${esc(l.text || '…')}</span>${act ? `<u style="width:${p * 100}%"></u>` : ''}`;
     } else sub.innerHTML = '';
     const nx = sc.lines.find((x) => my.has(x.id) && x.s > t && x.s - t < 3.2);
+    const sb = $('glSub'); if (sb && t < 0.05 && !l) sb.innerHTML = '';
     const cnt = $('glCount');
     if (cnt) { if (nx && !(l && my.has(l.id))) { cnt.classList.remove('hidden'); cnt.innerHTML = `<b>${Math.ceil(nx.s - t)}</b><small>${esc(nx.text || 'Spremi se…')}</small>`; } else cnt.classList.add('hidden'); }
     const hd = $('glHead'); if (hd) hd.style.left = (t / sc.dur) * 100 + '%';
@@ -250,7 +251,7 @@ const GL = (() => {
     if (!lines.length) return;
     let rec;
     try { rec = await GLE.recorder(); } catch (e) { toast('Mikrofon nije dostupan. Dozvoli mikrofon u browseru (ikonica 🔒 levo od adrese).'); return; }
-    const from = Math.max(0, lines[0].s - 3), to = Math.min(sc.dur, lines[lines.length - 1].e + GLE.TAIL + 0.2);
+    const from = Math.max(0, lines[0].s - PREROLL), to = Math.min(sc.dur, lines[lines.length - 1].e + GLE.TAIL + 0.2);
     const recSet = new Set(ids);
     // dok snimas, tudje replike se cuju u originalu (da znas kad si na redu)
     const origWins = GLE.origWindows(sc.lines, (l) => !recSet.has(l.id));
@@ -259,7 +260,9 @@ const GL = (() => {
     const c = GLE.ctx();
     rec.start();
     const meter = setInterval(() => { const m = $('glMeter'); if (m) m.style.width = Math.min(100, rec.level() * 160) + '%'; }, 60);
-    const T0 = await p.play({ bg: loaded.bg, orig: loaded.orig, origWins, from, to, onTime: (t) => onTime(t, ids), onEnd: () => finish(true) });
+    // uvek bar 3 sekunde tisine i odbrojavanja pre prve replike (i kad replika krece na samom pocetku scene)
+    const pre = Math.max(0, PREROLL - (lines[0].s - from));
+    const T0 = await p.play({ bg: loaded.bg, orig: loaded.orig, origWins, from, to, delay: 0.15 + pre, onTime: (t) => onTime(t, ids), onEnd: () => finish(true) });
     let ended = false;
     async function finish(ok) {
       if (ended) return; ended = true;
@@ -283,6 +286,7 @@ const GL = (() => {
     stopper = () => { p.stop(); finish(false); };
   }
   let stopper = null;
+  const PREROLL = 3; // sekunde odbrojavanja pre replike
   async function uploadTake(id, buf) {
     uploaded.set(id, 'up'); render();
     try {
