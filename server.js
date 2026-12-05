@@ -4,8 +4,9 @@ const express = require('express');
 const { Server } = require('socket.io');
 const { Game, GameError } = require('./game');
 const { BattleshipGame } = require('./brodovi');
+const GLAS = require('./glas');
 // sve igre na sajtu: kljuc je vrsta igre
-const KINDS = { ostrvo: Game, brodovi: BattleshipGame };
+const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame };
 const kindOf = (g) => g.kind || 'ostrvo';
 const { timeoutTick } = require('./bot');
 const PROFILES = require('./profiles');
@@ -14,6 +15,11 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// studio za scene (Pozajmi glas): izolovana strana, da odvajanje glasa u browseru radi na vise jezgara procesora
+app.get(['/studio', '/studio.html'], (_req, res) => {
+  res.set({ 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
+  res.sendFile(path.join(__dirname, 'public', 'studio.html'));
+});
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_req, res) => res.send('ok'));
 
@@ -59,6 +65,7 @@ app.post('/admin/api', express.json({ limit: '2kb' }), (req, res) => {
 
 const STORE = require('./store');
 const games = new Map(); // code -> Game
+GLAS.routes(app, { adminOk, games, broadcast: (g) => broadcast(g) });
 
 // ---------- cuvanje partija (baza ili fajl), da prezive restart servera ----------
 const SAVE_FILE = process.env.SAVE_FILE || path.join(__dirname, 'data', 'games.json');
@@ -107,7 +114,7 @@ function newCode() {
 const roomSockets = (code) => [...io.of('/').sockets.values()].filter((s) => s.data.code === code);
 
 // igra koja traje (moze da se gleda)
-const LIVE = new Set(['setup', 'play', 'place', 'battle']);
+const LIVE = new Set(['setup', 'play', 'place', 'battle', 'record', 'show', 'vote']);
 function roomList() {
   return [...games.values()]
     .filter((g) => (g.phase === 'lobby' || LIVE.has(g.phase)) && !g.settings.private && g.players.length)
@@ -152,7 +159,7 @@ setInterval(() => {
 // ---- admin: sobe ----
 function adminRooms() {
   return [...games.values()].sort((a, b) => b.lastActivity - a.lastActivity).map((g) => ({
-    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.settings.map, last: g.lastActivity,
+    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
     players: g.players.map((p) => ({ id: p.id, name: p.name, connected: !!p.connected, out: !!(p.quit || p.kicked) })),
   }));
 }
@@ -320,6 +327,7 @@ const PORT = process.env.PORT || 3000;
     console.error('BAZA NIJE DOSTUPNA, proveri DATABASE_URL:', e.message);
     process.exit(1);
   }
+  await GLAS.loadScenes();
   await loadGames();
   server.listen(PORT, () => console.log(`Ostrvo Trgovaca radi na http://localhost:${PORT}`));
 })();

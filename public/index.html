@@ -43,6 +43,12 @@
                 <div class="hub-meta"><span>👥 2 igrača</span><span>⏱️ 10–20 min</span><span class="hub-open" data-open="brodovi"></span></div></div>
               <span class="hub-play">Igraj ›</span>
             </button>
+            <button class="hub-card" data-kind="glas" title="Otvori sobe za Pozajmi glas">
+              <div class="hub-art art-glas"><svg viewBox="0 0 220 150" id="hubGlas"></svg></div>
+              <div class="hub-txt"><h2>🎙️ Pozajmi glas</h2><p>Snimi svoj glas preko scene iz filma. Muzika i efekti ostaju, a glumci govore tvojim glasom.</p>
+                <div class="hub-meta"><span>👤 solo ili 👥 2–8</span><span>⏱️ 5–15 min</span><span class="hub-open" data-open="glas"></span></div></div>
+              <span class="hub-play">Igraj ›</span>
+            </button>
             <div class="hub-card soon"><div class="hub-art art-soon">🎲🃏♟️</div><div class="hub-txt"><h2>Uskoro još igara</h2><p>Nove igre stižu na isto mesto, sa istim profilom.</p></div></div>
           </div>
         </div>
@@ -58,6 +64,10 @@
             <div class="rt-head" id="rtHead"><span>Soba</span><span>Mod</span><span>Mapa</span><span>Tajmer</span><span>Igrači</span><span></span></div>
             <div id="roomRows"></div>
           </div>
+          <div class="rooms-buttons gl-extra hidden" id="glButtons">
+            <button id="glSoloBtn" class="btn orange" title="Snimi se preko scene bez sobe i preuzmi video">🎙️ Igraj sam</button>
+            <a id="glStudioBtn" class="btn ghost" href="/studio" title="Dodaj nove scene (samo vlasnik igre)">🎬 Studio scena</a>
+          </div>
           <div class="rooms-buttons">
             <button id="createBtn" class="btn green" title="Napravi novu sobu i pozovi prijatelje linkom">Napravi sobu</button>
             <button id="joinBtn" class="btn orange" title="Uđi u sobu preko koda od 4 slova">Uđi u sobu</button>
@@ -68,6 +78,7 @@
           <div class="promo-art" id="promoArtO">
             <svg viewBox="-110 -100 220 200" width="200"><g id="promoHex"></g></svg>
           </div>
+          <div class="promo-art hidden" id="promoArtG"><svg viewBox="0 0 220 150" width="220" id="promoGlas"></svg></div>
           <div class="promo-art hidden" id="promoArtB"><svg viewBox="0 0 220 150" width="220" id="promoSea"></svg></div>
           <h2 id="promoH">Gradi. Trguj. Pobedi.</h2>
           <p id="promoP">Napravi sobu, pošalji link prijateljima i igrajte zajedno u browseru. Od 2 do 8 igrača.</p>
@@ -212,6 +223,31 @@
     <div id="bsEnd" class="bs-end hidden"></div>
   </section>
 
+  <!-- Pozajmi glas -->
+  <section id="glgame" class="hidden">
+    <header class="bs-top">
+      <button id="glExit" class="bs-tbtn" title="Izađi i vrati se na sobe">🚪</button>
+      <div class="bs-title"><b>🎙️ Pozajmi glas</b><small id="glRoom"></small></div>
+      <button id="glRules" class="bs-tbtn" title="Pravila igre">📖</button>
+      <button id="glSideBtn" class="bs-tbtn bs-side-btn" title="Dnevnik i ćaskanje">💬<i id="glBadge"></i></button>
+    </header>
+    <div class="bs-main">
+      <div class="bs-center gl-center">
+        <div class="gl-players" id="glPlayers"></div>
+        <div class="bs-status" id="glStatus"></div>
+        <div class="gl-body" id="glBody"></div>
+      </div>
+      <aside class="bs-side" id="glSide">
+        <button id="glSideClose" class="side-close" title="Zatvori panel">✕ Nazad na igru</button>
+        <div class="bs-log" id="glLog"></div>
+        <div class="bs-chatbox">
+          <div id="glChat" class="chat-list"></div>
+          <form class="chat-form" id="glChatForm"><input maxlength="300" placeholder="Pošalji poruku" autocomplete="off"><button>➤</button></form>
+        </div>
+      </aside>
+    </div>
+  </section>
+
   <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
   <div id="toast" class="toast hidden"></div>
   <div id="netBar" class="net-bar hidden">📡 Veza sa serverom je prekinuta. Povezujem se ponovo… Tvoje mesto u igri je sačuvano.</div>
@@ -227,5 +263,7 @@
   <script src="client.js"></script>
   <script src="brodovi-rules.js"></script>
   <script src="brodovi.js"></script>
+  <script src="glas-engine.js"></script>
+  <script src="glas.js"></script>
 </body>
 </html>

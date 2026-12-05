@@ -45,6 +45,8 @@ const { unlocked } = require('./public/achievements');
 // statistika za ostale igre na sajtu (Ostrvo Trgovaca ostaje u p.stats)
 const emptyGame = {
   brodovi: () => ({ games: 0, wins: 0, shots: 0, hits: 0, sunk: 0, lost: 0, flawless: 0, bestAcc: 0, streak: 0, bestStreak: 0, playMs: 0 }),
+  // Pozajmi glas: scene (odigrane runde), replike (snimljene), duel = runde sa glasanjem, wins = najbolji glas, votes = dobijeni glasovi
+  glas: () => ({ games: 0, lines: 0, duels: 0, wins: 0, votes: 0, playMs: 0 }),
 };
 function gstatsOf(p) {
   p.gstats = p.gstats && typeof p.gstats === 'object' ? p.gstats : {};
@@ -99,6 +101,7 @@ function claim(code) {
 
 // posle zavrsene partije upisi rezultate svih igraca
 function recordGame(game) {
+  if (game.kind === 'glas') return recordGlas(game);
   if (game.statsSaved || game.phase !== 'ended' || !game.winner) return;
   if (game.kind === 'brodovi') return recordBattleship(game);
   game.statsSaved = true;
@@ -119,6 +122,24 @@ function recordGame(game) {
     s.gained += st.gained || 0;
     s.trades += st.trades || 0;
     s.playMs += Math.max(0, dur);
+    p.updated = Date.now();
+  }
+  dirty = true;
+}
+
+// Pozajmi glas: posle svake runde (ekipa ili duel sa glasanjem)
+function recordGlas(game) {
+  if (game.statsSaved || game.phase !== 'ended' || !game.results) return;
+  game.statsSaved = true;
+  const dur = Math.max(0, (game.endedAt || Date.now()) - (game.startedAt || game.endedAt || Date.now()));
+  const duel = game.settings.mode === 'duel', res = game.results;
+  for (const pl of game.players) {
+    const lines = Object.keys(pl.done || {}).length;
+    if (!lines) continue;
+    const p = get(pl.token); if (!p) continue;
+    const s = gstatsOf(p).glas;
+    s.games++; s.lines += lines; s.playMs += dur;
+    if (duel) { s.duels++; s.votes += res.votes[pl.id] || 0; if (res.winners.includes(pl.id)) s.wins++; }
     p.updated = Date.now();
   }
   dirty = true;
@@ -158,7 +179,7 @@ function filterLook(token, data) {
 
 // tabela najboljih: samo igraci sa bar jednom odigranom partijom
 function leaderboard(myToken, kind) {
-  if (kind === 'brodovi') return leaderboardGame(myToken, kind);
+  if (kind === 'brodovi' || kind === 'glas') return leaderboardGame(myToken, kind);
   const rows = Object.entries(profiles).filter(([, p]) => p.stats && p.stats.games > 0 && !p.banned).map(([t, p]) => {
     const s = { ...emptyStats(), ...p.stats }, pr = p.prefs || {};
     return {
@@ -180,6 +201,7 @@ function leaderboardGame(myToken, kind) {
       frame: pr.frame || 'nema', title: pr.title || 0,
       games: s.games, wins: s.wins, pct: Math.round((s.wins / s.games) * 100), sunk: s.sunk,
       acc: s.shots ? Math.round((s.hits / s.shots) * 100) : 0, bestStreak: s.bestStreak,
+      votes: s.votes || 0, lines: s.lines || 0, duels: s.duels || 0,
     };
   });
   rows.sort((a, b) => b.wins - a.wins || b.pct - a.pct || b.games - a.games);
