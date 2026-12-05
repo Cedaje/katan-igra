@@ -27,10 +27,18 @@ Besplatni Render server briše fajlove kad se ugasi. Zato igra, ako postoji prom
 Na Renderu: servis → **Environment** → **Add Environment Variable** → ključ `DATABASE_URL`, vrednost = adresa baze sa Neona. Adresu baze nikad ne stavljaj u kod.
 Bez te promenljive igra čuva u lokalne fajlove u folderu `data/`.
 
+## Pozajmi glas (sinhronizacija)
+Igrači snimaju svoj glas preko scene iz filma, a muzika i efekti ostaju. Solo ili soba (🎭 Ekipa: svako svoje likove, ⚔️ Duel: svi iste replike pa glasanje).
+- Scene dodaje vlasnik u **Studiju scena** (`/studio`, ista lozinka kao `ADMIN_PASSWORD`): izabereš MP4, napraviš zvuk bez glasa (🤖 AI u browseru, ⚡ brzo ili svoj fajl), obeležiš likove i replike i sačuvaš.
+- Video i zvuk se čuvaju u istoj bazi (tabela `ot_media`). Besplatna Neon baza ima 500 MB, pa su najbolje kratke scene (do 2–3 minuta).
+- AI odvajanje glasa radi u browseru ([web-audio-separation](https://github.com/incidentist/web-audio-separation), MIT, model Kim_Vocal_2 sa Hugging Face, ONNX Runtime sa jsDelivr). Server ne radi ništa teško.
+- Snimci igrača se čuvaju samo u memoriji servera dok soba postoji. Video za preuzimanje pravi browser.
+
 ## Za programere
 - `game.js` sva pravila Ostrva Trgovaca
 - `brodovi.js` pravila Potapanja brodova (`public/brodovi-rules.js` raspored, deli se sa browserom; `public/brodovi.js` ekran igre)
 - Nova igra: klasa sa istim metodama kao `brodovi.js` (addPlayer, action, viewFor, summary, quit), upiši je u `KINDS` u `server.js` i dodaj karticu na stranu „Izaberi igru“ u `public/index.html`
+- `glas.js` Pozajmi glas: pravila sobe i HTTP za scene i snimke; `glas-media.js` video/zvuk u bazi; `public/glas-engine.js` zvuk (puštanje, mikrofon, spajanje, izvoz videa); `public/glas.js` ekran igre; `public/studio.html` + `public/glas-studio.js` studio
 - `store.js` čuvanje u bazi (DATABASE_URL) ili u fajlovima
 - `server.js` Express + Socket.IO server sa sobama
 - `public/` interfejs (HTML, CSS, JS, SVG tabla)

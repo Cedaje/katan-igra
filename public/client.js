@@ -114,7 +114,7 @@ const avatarOf = (p) => AVATARS[(p.avatar ?? Math.max(0, COLOR_ORDER.indexOf(p.c
 // ---------- navigacija ----------
 document.addEventListener('click', (e) => {
   const n = e.target.closest('[data-nav]'); if (!n) return;
-  if (n.dataset.nav === 'rules') { if (!S && curKind === 'brodovi') BS.showRules(); else showRules(); }
+  if (n.dataset.nav === 'rules') { if (!S && curKind === 'brodovi') BS.showRules(); else if (!S && curKind === 'glas') GL.showRules(); else showRules(); }
   if (n.dataset.nav === 'home' || n.dataset.nav === 'hub') { if (S && S.phase === 'lobby') { if (n.dataset.nav === 'home') doLeave(); else toast('Prvo izađi iz sobe (✕ gore desno).'); } if (!S) showPage('hub'); }
   if (n.dataset.nav === 'rooms' && S && S.phase === 'lobby') toast('Prvo izađi iz sobe (✕ gore desno).');
   else if (n.dataset.nav === 'rooms' && !S) showPage('rooms');
@@ -131,7 +131,8 @@ document.addEventListener('click', (e) => {
 let curPage = null;
 function showPage(page) {
   curPage = page;
-  $('shell').classList.toggle('hidden', page === 'game' || page === 'bsgame');
+  $('shell').classList.toggle('hidden', page === 'game' || page === 'bsgame' || page === 'glgame');
+  $('glgame').classList.toggle('hidden', page !== 'glgame');
   $('game').classList.toggle('hidden', page !== 'game');
   $('bsgame').classList.toggle('hidden', page !== 'bsgame');
   $('hub').classList.toggle('hidden', page !== 'hub');
@@ -166,7 +167,11 @@ function applyThemeScope() {
 const KIND_INFO = {
   ostrvo: { name: 'Ostrvo Trgovaca', ico: '⛵', nav: '🏝️' },
   brodovi: { name: 'Potapanje brodova', ico: '⚓', nav: '⚓' },
+  glas: { name: 'Pozajmi glas', ico: '🎙️', nav: '🎙️' },
 };
+// druge igre (Potapanje brodova, Pozajmi glas) imaju svoj ekran
+const xCode = () => BS.code() || GL.code();
+function xReset(quiet) { BS.reset(quiet); GL.reset(quiet); }
 let curKind = 'ostrvo';
 try { if (KIND_INFO[localStorage.getItem('ot_kind')]) curKind = localStorage.getItem('ot_kind'); } catch (_) { /* */ }
 let allRooms = [];
@@ -177,16 +182,20 @@ function setKind(k) {
   applyKind();
 }
 function applyKind() {
-  const K = KIND_INFO[curKind], bs = curKind === 'brodovi';
+  const K = KIND_INFO[curKind], bs = curKind === 'brodovi', gl = curKind === 'glas';
   $('kindName').textContent = `${K.ico} ${K.name}`;
   $('roomsNavIco').textContent = K.nav;
   $('rtHead').innerHTML = bs ? '<span>Soba</span><span>Flota</span><span>Tabla</span><span>Tajmer</span><span>Igrači</span><span></span>'
     : '<span>Soba</span><span>Mod</span><span>Mapa</span><span>Tajmer</span><span>Igrači</span><span></span>';
-  $('promoArtO').classList.toggle('hidden', bs);
+  if (gl) $('rtHead').innerHTML = '<span>Soba</span><span>Scena</span><span>Način</span><span></span><span>Igrači</span><span></span>';
+  $('promoArtO').classList.toggle('hidden', bs || gl);
   $('promoArtB').classList.toggle('hidden', !bs);
-  $('promoH').textContent = bs ? 'Rasporedi. Gađaj. Potopi.' : 'Gradi. Trguj. Pobedi.';
-  $('promoP').textContent = bs ? 'Napravi sobu, pošalji link prijatelju i odigrajte pomorsku bitku u browseru. Za 2 igrača.'
-    : 'Napravi sobu, pošalji link prijateljima i igrajte zajedno u browseru. Od 2 do 8 igrača.';
+  $('promoArtG').classList.toggle('hidden', !gl);
+  $('glButtons').classList.toggle('hidden', !gl);
+  $('promoH').textContent = gl ? 'Izaberi. Snimi. Nasmej.' : bs ? 'Rasporedi. Gađaj. Potopi.' : 'Gradi. Trguj. Pobedi.';
+  $('promoP').textContent = gl ? 'Pozajmi glas likovima iz scene. Igraj sam, ili napravi sobu i podelite uloge sa prijateljima.'
+    : bs ? 'Napravi sobu, pošalji link prijatelju i odigrajte pomorsku bitku u browseru. Za 2 igrača.'
+      : 'Napravi sobu, pošalji link prijateljima i igrajte zajedno u browseru. Od 2 do 8 igrača.';
   renderRooms();
   applyThemeScope();
 }
@@ -231,10 +240,11 @@ applyPrefs();
 let topRows = [], topSort = 'wins';
 const TOP_SORTS = [['wins', 'Pobede'], ['pct', 'Procenat pobeda'], ['bestPoints', 'Najviše poena'], ['bestRoad', 'Najduži put'], ['games', 'Partije']];
 const TOP_SORTS_BS = [['wins', 'Pobede'], ['pct', 'Procenat pobeda'], ['sunk', 'Potopljeni brodovi'], ['acc', 'Preciznost'], ['games', 'Bitke']];
+const TOP_SORTS_GL = [['wins', 'Najbolji glas'], ['votes', 'Dobijeni glasovi'], ['lines', 'Snimljene replike'], ['games', 'Scene']];
 let topKind = null;
 function loadTop() {
   topKind = topKind || curKind;
-  if (!(topKind === 'brodovi' ? TOP_SORTS_BS : TOP_SORTS).some(([k]) => k === topSort)) topSort = 'wins';
+  if (!(topKind === 'brodovi' ? TOP_SORTS_BS : topKind === 'glas' ? TOP_SORTS_GL : TOP_SORTS).some(([k]) => k === topSort)) topSort = 'wins';
   $('topBody').innerHTML = '<p class="set-note">Učitavam…</p>';
   renderTopKinds();
   socket.emit('leaderboard', { token: token(), kind: topKind }, (r) => { if (r && r.ok) { topRows = r.rows; renderTop(); } });
@@ -247,6 +257,7 @@ function renderTopKinds() {
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-topkind]'); if (b) { topKind = b.dataset.topkind; loadTop(); } });
 function renderTop() {
   if (topKind === 'brodovi') return renderTopBs();
+  if (topKind === 'glas') return renderTopGl();
   $('topTabs').innerHTML = TOP_SORTS.map(([k, l]) => `<button class="${topSort === k ? 'on' : ''}" data-topsort="${k}">${l}</button>`).join('');
   const rows = [...topRows].sort((a, b) => b[topSort] - a[topSort] || b.wins - a.wins || b.games - a.games);
   if (!rows.length) { $('topBody').innerHTML = '<div class="rt-empty">Još niko nije završio partiju. Odigraj prvu i budi na vrhu!</div>'; return; }
@@ -267,6 +278,17 @@ function renderTopBs() {
       <span class="tt-rank">${medal(i)}</span>
       <span class="tt-who"><span class="avatar ${frameCls(r)}" style="background:${r.color || '#888'}">${avatarOf(r)}</span><span><b><span class="nt">${esc(r.name)}</span>${r.me ? ' <small>(ti)</small>' : ''}</b>${r.title ? `<i class="ptitle">${TITLES[r.title]}</i>` : ''}</span></span>
       <span><b>${r.wins}</b></span><span>${r.games}</span><span>${r.pct}%</span><span>${r.sunk}</span><span>${r.acc}%</span></div>`).join('');
+}
+function renderTopGl() {
+  $('topTabs').innerHTML = TOP_SORTS_GL.map(([k, l]) => `<button class="${topSort === k ? 'on' : ''}" data-topsort="${k}">${l}</button>`).join('');
+  const rows = [...topRows].sort((a, b) => b[topSort] - a[topSort] || b.wins - a.wins || b.games - a.games);
+  if (!rows.length) { $('topBody').innerHTML = '<div class="rt-empty">Još niko nije odigrao scenu. Pozajmi glas prvi!</div>'; return; }
+  const medal = (i) => ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+  $('topBody').innerHTML = `<div class="tt-head"><span>#</span><span>Igrač</span><span title="Pobede u duelu (najbolji glas)">🏆</span><span title="Odigrane scene">🎬</span><span title="Dobijeni glasovi">🗳️</span><span title="Snimljene replike">🎙️</span><span title="Dueli">⚔️</span></div>` +
+    rows.map((r, i) => `<div class="tt-row ${r.me ? 'me' : ''} ${i < 3 ? 'top3' : ''}">
+      <span class="tt-rank">${medal(i)}</span>
+      <span class="tt-who"><span class="avatar ${frameCls(r)}" style="background:${r.color || '#888'}">${avatarOf(r)}</span><span><b><span class="nt">${esc(r.name)}</span>${r.me ? ' <small>(ti)</small>' : ''}</b>${r.title ? `<i class="ptitle">${TITLES[r.title]}</i>` : ''}</span></span>
+      <span><b>${r.wins}</b></span><span>${r.games}</span><span>${r.votes}</span><span>${r.lines}</span><span>${r.duels}</span></div>`).join('');
 }
 $('topTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-topsort]'); if (b) { topSort = b.dataset.topsort; renderTop(); } });
 
@@ -298,7 +320,10 @@ function renderProfile() {
     <div class="set-card prof-card"><div class="prof-av ${PREFS.frame !== 'nema' ? 'fr-' + PREFS.frame : ''}" style="--pc:${col}">${av}</div><b class="prof-name" style="color:${col}">${esc(nm) || '…'}</b>${PREFS.title ? `<i class="prof-title">${TITLES[PREFS.title]}</i>` : ''}<small>Ovako te vide ostali igrači u sobi.</small></div>
     <div class="set-card"><h3>📊 Moja statistika</h3>
       <div class="seg2 stat-kinds">${Object.entries(KIND_INFO).map(([k, K]) => `<button class="${profKind === k ? 'on' : ''}" data-profkind="${k}">${K.ico} ${K.name}</button>`).join('')}</div>
-      ${profKind === 'brodovi' ? (bs ? `<div class="stat-grid">
+      ${profKind === 'glas' ? (gs.glas ? `<div class="stat-grid">
+        <div><b>${gs.glas.games}</b><small>Odigrane scene</small></div><div><b>${gs.glas.lines}</b><small>Snimljene replike</small></div><div><b>${gs.glas.duels}</b><small>Dueli</small></div>
+        <div><b>${gs.glas.wins}</b><small>Najbolji glas</small></div><div><b>${gs.glas.votes}</b><small>Dobijeni glasovi</small></div><div><b>${Math.round(gs.glas.playMs / 360000) / 10}h</b><small>Vreme igranja</small></div></div>` : '<p class="set-note">Učitavam…</p>')
+      : profKind === 'brodovi' ? (bs ? `<div class="stat-grid">
         <div><b>${bs.games}</b><small>Odigrane bitke</small></div><div><b>${bs.wins}</b><small>Pobede</small></div><div><b>${bsPct}%</b><small>Procenat pobeda</small></div>
         <div><b>${bs.sunk}</b><small>Potopljeni brodovi</small></div><div><b>${bsAcc}%</b><small>Preciznost</small></div><div><b>${bs.bestAcc}%</b><small>Najbolja preciznost</small></div>
         <div><b>${bs.flawless}</b><small>Pobede bez gubitka</small></div><div><b>${bs.bestStreak}</b><small>Najduži niz pobeda</small></div><div><b>${Math.round(bs.playMs / 360000) / 10}h</b><small>Vreme igranja</small></div></div>` : '<p class="set-note">Učitavam…</p>')
@@ -461,6 +486,13 @@ function renderRooms() {
     const h = r.host || { name: r.names[0] || '?', color: '#888' };
     if (r.live) return liveRow(r, h);
     const full = r.players >= r.settings.maxPlayers;
+    if (r.kind === 'glas') {
+      return `<div class="rt-row ${full ? 'full' : 'open'}" data-room="${r.code}" title="Igrači: ${esc(r.names.join(', '))}">
+    <span class="rt-host"><span class="rt-av" style="--pc:${h.color || '#888'}">${avatarOf(h)}</span><span class="rt-hn"><b>${esc(h.name)}</b><small><i class="rt-dot"></i>${full ? 'Popunjena' : 'Otvorena'}</small></span></span>
+    <span>${esc(r.settings.sceneTitle || 'bira se…')}</span><span>${r.settings.mode === 'duel' ? '⚔️ Duel' : '🎭 Ekipa'}</span>
+    <span></span><span class="seats">${seatIcons(r.players, r.settings.maxPlayers)}</span>
+    <span class="rt-join">${full ? '' : 'Uđi ›'}</span></div>`;
+    }
     if (r.kind === 'brodovi') {
       return `<div class="rt-row ${full ? 'full' : 'open'}" data-room="${r.code}" title="Igrači: ${esc(r.names.join(', '))}">
     <span class="rt-host"><span class="rt-av" style="--pc:${h.color || '#888'}">${avatarOf(h)}</span><span class="rt-hn"><b>${esc(h.name)}</b><small><i class="rt-dot"></i>${full ? 'Popunjena' : 'Otvorena'}</small></span></span>
@@ -477,7 +509,7 @@ function renderRooms() {
 }
 // igra koja vec traje: moze samo da se gleda
 function liveRow(r, h) {
-  const mode = r.kind === 'brodovi' ? `${r.settings.size || 10}×${r.settings.size || 10}` : MAP_NAME[r.settings.map];
+  const mode = r.kind === 'brodovi' ? `${r.settings.size || 10}×${r.settings.size || 10}` : r.kind === 'glas' ? esc(r.settings.sceneTitle || '') : MAP_NAME[r.settings.map];
   return `<div class="rt-row live" data-watch="${r.code}" title="Igra je u toku. Klikni da gledaš. Igrači: ${esc(r.names.join(', '))}">
     <span class="rt-host"><span class="rt-av" style="--pc:${h.color || '#888'}">${avatarOf(h)}</span><span class="rt-hn"><b>${esc(h.name)}</b><small><i class="rt-dot"></i>Igra u toku</small></span></span>
     <span>${esc(r.names.join(', '))}</span><span>${mode || ''}</span>
@@ -493,7 +525,7 @@ let watching = null; // kod sobe koju gledas
 function watch(code, quiet) {
   const name = $('nameInput').value.trim() || localStorage.getItem('ot_name') || 'Gost';
   socket.emit('spectate', { code, name, token: token() }, (r) => {
-    if (!r || !r.ok) { watching = null; if (!quiet) toast((r && r.error) || 'Ne može da se gleda.'); if (S || BS.code()) { S = null; BS.reset(); render(); } return; }
+    if (!r || !r.ok) { watching = null; if (!quiet) toast((r && r.error) || 'Ne može da se gleda.'); if (S || xCode()) { S = null; xReset(); render(); } return; }
     watching = r.code;
     const url = new URL(location.href); url.search = '?gledaj=' + r.code;
     history.replaceState(null, '', url);
@@ -529,18 +561,18 @@ socket.on('disconnect', () => { if (S) $('netBar').classList.remove('hidden'); }
 const watchInvite = (new URLSearchParams(location.search).get('gledaj') || '').toUpperCase();
 socket.on('connect', () => {
   $('netBar').classList.add('hidden');
-  if (watching || (watchInvite && !S && !BS.code())) return watch(watching || watchInvite, !watching);
-  const code = (S && S.code) || BS.code() || inviteCode || savedRoom();
+  if (watching || (watchInvite && !S && !xCode())) return watch(watching || watchInvite, !watching);
+  const code = (S && S.code) || xCode() || inviteCode || savedRoom();
   if (!code) return;
   socket.emit('join', { code, token: token(), rejoinOnly: true }, (r) => {
     if (r.ok) { if (code !== inviteCode) enter(code); return; }
-    if (S || BS.code()) { S = null; BS.reset(); render(); toast('Partija više ne postoji.'); setSavedRoom(''); return; }
+    if (S || xCode()) { S = null; xReset(); render(); toast('Partija više ne postoji.'); setSavedRoom(''); return; }
     if (!inviteCode) { setSavedRoom(''); return; }
     if (localStorage.getItem('ot_name')) join(code);
     else { $('nameInput').focus(); toast(`Upiši ime i klikni sobu ${code} ili „Uđi u sobu“.`); }
   });
 });
-socket.on('kicked', (o) => { watching = null; setSavedRoom(''); S = null; BS.reset(); modalExtra = null; showPage('rooms'); renderModal(); history.replaceState(null, '', '/'); SFX.play('kick'); toast((o && o.msg) || 'Izbačen si iz sobe.'); });
+socket.on('kicked', (o) => { watching = null; setSavedRoom(''); S = null; xReset(); modalExtra = null; showPage('rooms'); renderModal(); history.replaceState(null, '', '/'); SFX.play('kick'); toast((o && o.msg) || 'Izbačen si iz sobe.'); });
 // obavestenje od administratora: traka iznad liste soba (moze da se sakrije dok ne stigne novo)
 let annAt = 0;
 socket.on('announce', (a) => {
@@ -554,7 +586,7 @@ socket.on('announce', (a) => {
 $('annClose').addEventListener('click', () => { $('announce').classList.add('hidden'); try { localStorage.setItem('ot_ann_seen', String(annAt)); } catch (_) { /* */ } });
 
 // dok si u sobi, server se drzi budnim (besplatni hosting zaspi posle 15 minuta tisine)
-setInterval(() => { if (S || BS.code()) fetch('/health').catch(() => {}); }, 4 * 60 * 1000);
+setInterval(() => { if (S || xCode()) fetch('/health').catch(() => {}); }, 4 * 60 * 1000);
 
 // ---------- prijem stanja ----------
 // ---------- zvukovi prema dogadjajima iz dnevnika ----------
@@ -610,9 +642,11 @@ socket.on('state', (state) => {
   if (state.kind && state.kind !== 'ostrvo') { // druga igra (Potapanje brodova) ima svoj ekran
     if (S) { S = null; modalExtra = null; }
     if (KIND_INFO[state.kind] && curKind !== state.kind) setKind(state.kind);
+    if (state.kind === 'glas') { if (BS.code()) BS.reset(true); return GL.onState(state); }
+    if (GL.active()) GL.reset(true);
     return BS.onState(state);
   }
-  if (BS.code()) BS.reset(true);
+  if (xCode()) xReset(true);
   if (curKind !== 'ostrvo') setKind('ostrvo');
   if (rollHold) { rollHold.state = state; return; }
   const prev = S;
@@ -648,7 +682,7 @@ const myTurn = () => S.turn === S.me;
 const canAfford = (cost) => RES.every((r) => S.hand[r] >= (cost[r] || 0));
 
 function render() {
-  if (!S) return showPage(BS.code() ? 'bsgame' : 'rooms');
+  if (!S) return showPage(BS.code() ? 'bsgame' : GL.active() ? 'glgame' : 'rooms');
   if (S.phase === 'lobby') { showPage('lobby'); renderLobby(); renderChat(); renderModal(); return; }
   showPage('game');
   renderBoard(); renderDice(); renderHand(); renderStatus(); renderActions(); renderRecipes(); renderVote();

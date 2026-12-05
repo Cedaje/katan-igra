@@ -86,4 +86,4 @@ async function flushKey(key) {
 async function flushAll() { while (running.size) await Promise.all([...running.values()]); }
 async function close() { await flushAll(); if (pool) await pool.end().catch(() => {}); }
 
-module.exports = { useDb, init, load, loadFile, save, flushAll, close };
+module.exports = { useDb, init, load, loadFile, save, flushAll, close, pool: () => pool };

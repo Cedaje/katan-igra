@@ -196,7 +196,7 @@
   const PHASE = { lobby: 'čeka igrače', setup: 'postavljanje', main: 'igra u toku', play: 'igra u toku', place: 'raspoređuju brodove', battle: 'bitka u toku', ended: 'završena' };
   function drawRooms(rooms) {
     $('roomList').innerHTML = rooms.length ? rooms.map((g) => `<div class="room" data-code="${g.code}">
-      <div class="row"><b style="flex:1">Soba ${g.code} <small style="font-weight:400;color:#7a6448">· ${PHASE[g.phase] || g.phase} · ${g.kind === 'brodovi' ? '⚓ Potapanje brodova' : '⛵ Ostrvo · ' + esc(g.map || '')} · ${when(g.last)}</small></b>
+      <div class="row"><b style="flex:1">Soba ${g.code} <small style="font-weight:400;color:#7a6448">· ${PHASE[g.phase] || g.phase} · ${g.kind === 'brodovi' ? '⚓ Potapanje brodova' : g.kind === 'glas' ? '🎙️ Pozajmi glas · ' + esc(g.map || '') : '⛵ Ostrvo · ' + esc(g.map || '')} · ${when(g.last)}</small></b>
       <button class="red" data-close>Zatvori sobu</button></div>
       <div>${g.players.map((p) => `<span class="pl ${p.connected && !p.out ? '' : 'off'}"><i class="dot ${p.connected ? 'on' : ''}"></i>${esc(p.name)}${p.out ? '' : ` <button class="red" data-kick="${p.id}" title="Izbaci igrača iz sobe">Izbaci</button>`}</span>`).join('')}</div>
     </div>`).join('') : '<p class="small">Trenutno nema soba.</p>';
