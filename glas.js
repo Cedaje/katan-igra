@@ -357,8 +357,13 @@ class GlasGame {
 }
 
 // ---------- HTTP: scene, datoteke i snimci ----------
-function routes(app, { adminOk, games, broadcast }) {
+function routes(app, { adminOk, hasBeta, setBetaCookie, games, broadcast }) {
   const r = express.Router();
+  // igra je u beti: scene, video i snimci samo uz beta kolacic (ili admin lozinku iz studija)
+  r.use((req, res, next) => {
+    if (req.path === '/admin-check' || (hasBeta && hasBeta(req.headers.cookie)) || (req.get('x-admin') && adminOk(req) === 'ok')) return next();
+    res.status(403).json({ error: 'Ova igra je u beta fazi i nije dostupna.' });
+  });
   const admin = (req, res, next) => {
     const ok = adminOk(req);
     if (ok === 'ok') return next();
@@ -370,7 +375,8 @@ function routes(app, { adminOk, games, broadcast }) {
   r.get('/scenes', (_req, res) => res.json({ scenes: scenes.map(brief) }));
   r.get('/scenes/:id', (req, res) => { const s = sceneById(req.params.id); return s ? res.json({ scene: pub(s) }) : res.status(404).json({ error: 'Scena ne postoji.' }); });
 
-  r.post('/admin-check', express.json({ limit: '1kb' }), admin, async (_req, res) => {
+  r.post('/admin-check', express.json({ limit: '1kb' }), admin, async (req, res) => {
+    if (setBetaCookie) setBetaCookie(req, res, true); // studio pusta i video pregled (bez lozinke u zaglavlju)
     try { res.json({ ok: true, usage: await MEDIA.usage(), db: STORE.useDb() }); } catch (e) { err(res, e); }
   });
   r.post('/scenes', express.json({ limit: '2mb' }), admin, (req, res) => {
