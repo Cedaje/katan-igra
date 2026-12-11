@@ -52,6 +52,8 @@ const emptyGame = {
   // Duel kucanja: words = otkucane reci (osvojeni poeni), bestMs = najbrze otkucana rec (ms, 0 = jos nema)
   kucanje: () => ({ games: 0, wins: 0, draws: 0, words: 0, bestMs: 0, streak: 0, bestStreak: 0, playMs: 0 }),
   // Klimavi toranj: placed = kocke stavljene na vrh, falls = koliko puta je srusio toranj, bestHeight = najvisi toranj (spratova)
+  // Obaranje ruku: rounds = oborene ruke (osvojene runde), taps = tacni pritisci, bestMs = najbrze oborena ruka (ms)
+  ruke: () => ({ games: 0, wins: 0, rounds: 0, taps: 0, combos: 0, bestMs: 0, streak: 0, bestStreak: 0, playMs: 0 }),
   toranj: () => ({ games: 0, wins: 0, placed: 0, falls: 0, bestHeight: 0, streak: 0, bestStreak: 0, playMs: 0 }),
 };
 function gstatsOf(p) {
@@ -111,6 +113,7 @@ function recordGame(game) {
   if (game.kind === 'brzina') return recordSpeed(game);
   if (game.kind === 'kucanje') return recordTyping(game);
   if (game.kind === 'toranj') return recordTower(game);
+  if (game.kind === 'ruke') return recordArm(game);
   if (game.statsSaved || game.phase !== 'ended' || !game.winner) return;
   if (game.kind === 'brodovi') return recordBattleship(game);
   game.statsSaved = true;
@@ -167,6 +170,22 @@ function recordSpeed(game) {
       s.wins++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
       if (!game.forfeit && !game.reason && dur > 0) s.bestMs = s.bestMs ? Math.min(s.bestMs, dur) : dur;
     } else s.streak = 0;
+    p.updated = Date.now();
+  }
+  dirty = true;
+}
+
+// Obaranje ruku: rezultat jedne partije (vise rundi)
+function recordArm(game) {
+  if (game.statsSaved || game.phase !== 'ended' || !game.winner) return;
+  game.statsSaved = true;
+  const dur = Math.max(0, (game.endedAt || Date.now()) - (game.startedAt || game.endedAt || Date.now()));
+  for (const pl of game.players) {
+    const p = get(pl.token); if (!p) continue;
+    const s = gstatsOf(p).ruke, st = pl.st || {};
+    s.games++; s.rounds += pl.wins || 0; s.taps += st.taps || 0; s.combos += st.combos || 0; s.playMs += dur;
+    if (st.bestMs) s.bestMs = s.bestMs ? Math.min(s.bestMs, st.bestMs) : st.bestMs;
+    if (game.winner === pl.id) { s.wins++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak); } else s.streak = 0;
     p.updated = Date.now();
   }
   dirty = true;
@@ -240,7 +259,7 @@ function filterLook(token, data) {
 
 // tabela najboljih: samo igraci sa bar jednom odigranom partijom
 function leaderboard(myToken, kind) {
-  if (kind === 'brodovi' || kind === 'glas' || kind === 'brzina' || kind === 'kucanje' || kind === 'toranj') return leaderboardGame(myToken, kind);
+  if (kind === 'brodovi' || kind === 'glas' || kind === 'brzina' || kind === 'kucanje' || kind === 'toranj' || kind === 'ruke') return leaderboardGame(myToken, kind);
   const rows = Object.entries(profiles).filter(([, p]) => p.stats && p.stats.games > 0 && !p.banned).map(([t, p]) => {
     const s = { ...emptyStats(), ...p.stats }, pr = p.prefs || {};
     return {
@@ -263,7 +282,7 @@ function leaderboardGame(myToken, kind) {
       games: s.games, wins: s.wins, pct: Math.round((s.wins / s.games) * 100), sunk: s.sunk,
       acc: s.shots ? Math.round((s.hits / s.shots) * 100) : 0, bestStreak: s.bestStreak,
       votes: s.votes || 0, lines: s.lines || 0, duels: s.duels || 0, cards: s.cards || 0, bestMs: s.bestMs || 0, words: s.words || 0,
-      placed: s.placed || 0, falls: s.falls || 0, bestHeight: s.bestHeight || 0,
+      placed: s.placed || 0, falls: s.falls || 0, bestHeight: s.bestHeight || 0, rounds: s.rounds || 0, taps: s.taps || 0,
     };
   });
   rows.sort((a, b) => b.wins - a.wins || b.pct - a.pct || b.games - a.games);
