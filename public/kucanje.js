@@ -12,6 +12,9 @@ const KU = (() => {
   const meP = () => (spec() ? G.players[0] : G.players.find((p) => p.id === G.me));
   const foeP = () => (spec() ? G.players[1] : G.players.find((p) => p.id !== G.me));
   const isHost = () => G.host === G.me;
+  // vise od 2 igraca: svako ima svoju stazu (trka), a gore su kartice svih igraca
+  const multi = () => G.players.length > 2 || (G.phase === 'lobby' && G.settings.maxPlayers > 2);
+  const others = () => { const m = meP(); return G.players.filter((p) => p !== m); };
   const now = () => Date.now() + clockOff;
   const send = (type, data = {}, onErr) => socket.emit('action', { type, data }, (r) => {
     if (r && !r.ok) { if (onErr) onErr(r.error); else { toast(r.error); SFX.play('error'); } }
@@ -93,8 +96,27 @@ const KU = (() => {
       <span class="sp-pn"><b>${esc(p.name)}${p.id === G.me ? ' <small>(ti)</small>' : ''}</b>${sub}</span></div>`;
   }
   const pips = (n, team) => `<span class="ku-pips ${team}">${[...Array(G.settings.target)].map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  // kartica igraca u traci za 3+ igraca
+  function chip(p) {
+    if (!p) return '<div class="ku-chip empty"><span class="avatar">?</span><b>Slobodno</b></div>';
+    const st = p.quit ? '🚪' : !p.connected ? '📡' : G.phase === 'ended' && p.rematch ? '🔁' : G.phase === 'lobby' && p.id === G.host ? '👑' : '';
+    return `<div class="ku-chip ${p.id === meP()?.id ? 'me' : ''} ${p.quit ? 'out' : ''}" style="--pc:${p.color}" title="${esc(p.name)}${p.score ? ` · 🏆 ${p.score} u sobi` : ''}">
+      <span class="avatar ${frameCls(p)}" style="background:${p.color}">${avatarOf(p)}</span><b>${esc(p.name)}${st ? ` <small>${st}</small>` : ''}</b><i class="ku-chip-pts">${p.pts}</i></div>`;
+  }
+  function multiHud(hint) {
+    const seats = Math.max(G.settings.maxPlayers, G.players.length);
+    const list = [...G.players];
+    if (G.phase === 'lobby') while (list.length < seats) list.push(null);
+    return `<div class="ku-chips"><span class="sp-clock" id="kuClock">0:00</span>${list.map(chip).join('')}</div>
+      <div class="sp-tips"><span class="sp-goal">🏆 Otkucaj ${G.settings.target} reči prvi</span><span class="sp-hint">💡 ${hint}</span></div>`;
+  }
   function hudHTML() {
     const m = meP(), f = foeP();
+    if (multi()) {
+      const full = G.players.length >= G.settings.maxPlayers;
+      return multiHud(spec() ? '👀 Gledaš igru' : G.phase === 'lobby' ? (G.players.length < 2 ? 'Pošalji link prijateljima i sačekaj da uđu' : isHost() ? (full ? 'Svi su tu. Pokreni igru!' : 'Možeš da pokreneš igru ili sačekaš još igrača') : 'Čeka se da osnivač pokrene igru')
+        : `Otkucaj reč pre ostalih${G.settings.kv === 'lake' ? ' (c važi i za č i ć)' : ''}`);
+    }
     const hint = spec() ? '👀 Gledaš igru' : G.phase === 'lobby' ? (G.players.length < 2 ? 'Pošalji link prijatelju i sačekaj da uđe' : isHost() ? 'Protivnik je tu. Pokreni igru!' : 'Čeka se da osnivač pokrene igru')
       : `Otkucaj reč pre protivnika${G.settings.kv === 'lake' ? ' (c važi i za č i ć)' : ''}`;
     return `<div class="sp-bar">${pill(m, 'blue')}
@@ -116,26 +138,41 @@ const KU = (() => {
     const presets = `<div class="sp-presets">${PRESETS.map((p) => `<button class="tile ${Object.entries(p.set).every(([k, v]) => st[k] === v) ? 'sel' : ''}" ${host ? `data-kupreset="${p.id}"` : 'disabled'} title="${p.tip}"><span class="ti">${p.ico}</span>${p.name}<small>${p.sub}</small></button>`).join('')}</div>`;
     const url = new URL(location.href); url.search = '?soba=' + G.code;
     const row = (k, label, tip, vals) => `<div class="bs-set" title="${tip}"><span class="bs-set-l">${label}</span>
-      <div class="seg2">${vals.map(([v, l]) => `<button class="${st[k] === v ? 'on' : ''}" ${host ? `data-kuset="${k}" data-v="${v}"` : 'disabled'}>${l}</button>`).join('')}</div></div>`;
+      <div class="seg2">${vals.map(([v, l, off]) => `<button class="${st[k] === v ? 'on' : ''}" ${host && !off ? `data-kuset="${k}" data-v="${v}"` : 'disabled'}>${l}</button>`).join('')}</div></div>`;
     return `<div class="sp-lobby">
       ${spec() ? '' : `<div class="bs-box bs-inv"><b>Pozovi prijatelja</b>
         <div class="invite"><input id="kuInvite" readonly value="${url.toString()}"><button class="btn green sm" data-kucopy title="Kopiraj link i pošalji ga prijatelju">Kopiraj</button></div></div>`}
       <div class="bs-box"><h3>⚙️ Podešavanja ${host ? '' : '<small>(menja osnivač sobe)</small>'}</h3>
         <div class="sp-sub">⚡ Brze postavke</div>${presets}
         <div class="sp-sub">🛠️ Pravila</div>
+        ${row('maxPlayers', '👥 Igrača u sobi', 'Koliko igrača može da uđe. Sa 2 igrača je duel sa pakom na sredini, a sa više igrača svako ima svoju stazu i trka se do cilja.', [[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']].map(([v, l]) => [v, l, v < G.players.length]))}
         ${row('target', '🏆 Reči za pobedu', 'Ko prvi otkuca ovoliko reči, pobeđuje.', [[5, '5'], [7, '7'], [10, '10'], [15, '15']])}
         ${row('len', '📏 Dužina reči', 'Kratke: do 5 slova. Srednje: 5 do 7. Duge: 7 i više. Mešane: sve.', [['kratke', 'Kratke'], ['srednje', 'Srednje'], ['duge', 'Duge'], ['mesano', 'Mešane']])}
         ${row('time', '⏱️ Vreme', 'Kad istekne vreme, pobeđuje ko ima više reči. Bez: igra se dok neko ne stigne do cilja.', [[0, 'Bez'], [60, '1 min'], [120, '2 min'], [180, '3 min'], [300, '5 min']])}
         ${row('kv', '✏️ Slova č ć š ž đ', 'Lako: možeš da kucaš c umesto č i ć, s umesto š, z umesto ž, d umesto đ. Strogo: moraju prava slova.', [['lake', 'Lako (c = č)'], ['stroge', 'Strogo']])}
         ${row('miss', '❌ Pogrešno slovo', 'Briši: pogrešno slovo pocrveni i obrišeš ga. Kazna: pogrešno slovo obriše celu reč i zakoči te na pola sekunde.', [['slobodno', 'Briši i nastavi'], ['kazna', 'Kazna']])}
-        <p class="bs-note">Obojica vide istu reč. Ko je prvi tačno otkuca, dobija poen i pak klizi ka protivniku. Pređi mišem preko opcije za opis.</p></div>
-      <div class="bs-start">${spec() ? '' : host ? `<button class="btn green" data-kustart ${G.players.length < 2 ? 'disabled' : ''} title="Pokreni igru (potrebna su 2 igrača)">Pokreni igru</button>` : '<span class="muted-light">Čeka se da osnivač pokrene igru…</span>'}</div>
+        <p class="bs-note">${st.maxPlayers > 2 ? 'Svi vide istu reč. Ko je prvi tačno otkuca, dobija poen i njegov pak ide korak bliže cilju.' : 'Obojica vide istu reč. Ko je prvi tačno otkuca, dobija poen i pak klizi ka protivniku.'} Pređi mišem preko opcije za opis.</p></div>
+      <div class="bs-start">${spec() ? '' : host ? `<button class="btn green" data-kustart ${G.players.length < 2 ? 'disabled' : ''} title="Pokreni igru (potrebna su bar 2 igrača)">Pokreni igru${G.players.length > 1 ? ` (${G.players.length} igrača)` : ''}</button>` : '<span class="muted-light">Čeka se da osnivač pokrene igru…</span>'}</div>
     </div>`;
   }
 
   // ---------- sto (crta se jednom, pa se menja) ----------
+  const kbHTML = () => ROWS.map((r) => `<div class="ku-krow">${r.map((k) => `<button class="ku-key ${k === '⌫' ? 'back' : ''}" data-key="${k === '⌫' ? 'Backspace' : k}" title="${k === '⌫' ? 'Obriši slovo (Backspace)' : ''}">${k === '⌫' ? '⌫' : k.toUpperCase()}</button>`).join('')}</div>`).join('');
   function tableHTML() {
     const kb = ROWS.map((r) => `<div class="ku-krow">${r.map((k) => `<button class="ku-key ${k === '⌫' ? 'back' : ''}" data-key="${k === '⌫' ? 'Backspace' : k}" title="${k === '⌫' ? 'Obriši slovo (Backspace)' : ''}">${k === '⌫' ? '⌫' : k.toUpperCase()}</button>`).join('')}</div>`).join('');
+    if (multi()) {
+      // trka: svaka staza ima cilj gore i pak koji se penje sa svakom osvojenom reci
+      const lanes = G.players.map((p) => `<div class="ku-rlane ${p.id === meP()?.id ? 'me' : ''}" style="--pc:${p.color}" data-lane="${p.id}">
+        <div class="ku-finish"></div>
+        <div class="ku-rpuck"><span>${avatarOf(p)}</span></div><div class="ku-rprog"><i></i></div><div class="ku-rname">${esc(p.name)}</div></div>`).join('');
+      return `<div class="ku-stage">
+      <div class="ku-sign" id="kuSign"><b id="kuWord"></b><div class="ku-badge" id="kuBadge"></div></div>
+      <div class="ku-tablewrap"><div class="ku-table race" style="--n:${G.settings.target};--lanes:${G.players.length}"><div class="ku-top"><div class="ku-lanes">${lanes}</div></div></div>
+        <i class="ku-leg l"></i><i class="ku-leg r"></i><div class="ku-over" id="kuOver"></div></div>
+      <div class="ku-tiles" id="kuTiles"></div>
+      <div class="ku-kb ${spec() ? 'hidden' : ''}" id="kuKb">${kbHTML()}</div>
+    </div>`;
+    }
     const tokens = (team) => `<div class="ku-stack ${team}" id="kuStack${team}">${[...Array(G.settings.target)].map((_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
     return `<div class="ku-stage">
       <div class="ku-sign" id="kuSign"><b id="kuWord"></b><div class="ku-foeprog" id="kuFoeProg"></div><div class="ku-badge" id="kuBadge"></div></div>
@@ -149,8 +186,28 @@ const KU = (() => {
     </div>`;
   }
 
+  // trka za 3+ igraca: pak se penje, a traka pokazuje dokle je igrac stigao sa kucanjem
+  function updateRace() {
+    const st = G.settings, n = chars(G.word).length || 1, fresh = G.lastPoint && G.lastPoint.seq > lastSeq;
+    for (const p of G.players) {
+      const lane = document.querySelector(`[data-lane="${p.id}"]`); if (!lane) continue;
+      const y = 88 - (p.pts / st.target) * 80;
+      const puck = lane.querySelector('.ku-rpuck');
+      if (puck.style.getPropertyValue('--y') !== String(y)) {
+        puck.style.setProperty('--y', y);
+        if (anim() && fresh && G.lastPoint.by === p.id) {
+          puck.classList.remove('hit'); void puck.offsetWidth; puck.classList.add('hit');
+          const fin = lane.querySelector('.ku-finish'); fin.classList.remove('flash'); void fin.offsetWidth; fin.classList.add('flash');
+        }
+      }
+      lane.classList.toggle('out', !!p.quit);
+      lane.classList.toggle('lead', p.pts > 0 && G.players.every((q) => q === p || q.pts < p.pts));
+      lane.querySelector('.ku-rprog i').style.width = `${G.phase === 'play' && G.word && !G.gapUntil ? Math.round((p.prog / n) * 100) : 0}%`;
+    }
+  }
   function updateTable() {
     const m = meP(), f = foeP(), st = G.settings;
+    if (multi()) return updateCommon(m);
     // pak: kad vodim, klizi ka protivnickom golu (gore)
     const diff = (m ? m.pts : 0) - (f ? f.pts : 0);
     const puck = $('kuPuck');
@@ -170,6 +227,10 @@ const KU = (() => {
       const goal = $(mine ? 'kuGoalred' : 'kuGoalblue');
       if (anim()) { goal.classList.remove('flash'); void goal.offsetWidth; goal.classList.add('flash'); }
     }
+    updateCommon(m, f);
+  }
+  function updateCommon(m, f) {
+    if (multi()) updateRace();
     // tabla sa reci
     const sign = $('kuSign'), word = G.word || '';
     const gap = !!G.gapUntil && G.phase === 'play';
@@ -186,7 +247,7 @@ const KU = (() => {
     $('kuBadge').innerHTML = gap && w ? `${lp.by === m?.id && !spec() ? '✅ Ti si bio brži!' : `⚡ ${esc(w.name)} je bio brži`} <small>${(lp.ms / 1000).toFixed(1)} s</small>` : '';
     // protivnikove tackice (koliko je slova vec otkucao)
     const n = chars(word).length;
-    $('kuFoeProg').innerHTML = G.phase === 'play' && word && f ? `<span>${esc(f.name)}</span>${[...Array(n)].map((_, i) => `<i class="${i < f.prog ? 'on' : ''}"></i>`).join('')}` : '';
+    if ($('kuFoeProg')) $('kuFoeProg').innerHTML = G.phase === 'play' && word && f ? `<span>${esc(f.name)}</span>${[...Array(n)].map((_, i) => `<i class="${i < f.prog ? 'on' : ''}"></i>`).join('')}` : '';
     // overlay: odbrojavanje i KRENI
     let over = '';
     if (G.phase === 'count') over = `<div class="sp-over count" id="kuCount">${Math.max(1, Math.ceil((G.goAt - now()) / 1000))}</div>`;
@@ -224,17 +285,18 @@ const KU = (() => {
     const best = (p) => (p.st.bestMs ? `${(p.st.bestMs / 1000).toFixed(1)} s` : '–');
     const row = (p) => `<tr style="--pc:${p.color}"><td><span class="avatar ${frameCls(p)}" style="background:${p.color}">${avatarOf(p)}</span></td><td class="rn">${esc(p.name)}${p.id === G.winner ? ' 👑' : ''}</td><td>${p.pts}</td><td>${best(p)}</td><td>${avg(p)}</td><td>${p.score}</td></tr>`;
     const dur = G.startedAt && G.endedAt ? fmtMs(G.endedAt - G.startedAt) : '';
-    const canRematch = !spec() && f && !f.quit && !meP().quit;
-    const why = G.forfeit ? (spec() ? 'Jedan igrač je napustio igru.' : 'Protivnik je napustio igru.')
-      : G.draw ? `${G.reason || ''} Isti broj reči.`
-        : G.reason ? `${G.reason} ${w ? `${esc(w.name)} ima više reči.` : ''}`
+    const canRematch = !spec() && !meP().quit && G.players.some((p) => p !== meP() && !p.quit);
+    const waitTxt = others().filter((p) => !p.quit).length > 1 ? 'ostali' : 'protivnik';
+    const why = G.forfeit ? (G.players.length > 2 ? 'Ostali igrači su napustili igru.' : spec() ? 'Jedan igrač je napustio igru.' : 'Protivnik je napustio igru.')
+      : G.draw ? `${G.reason || ''} ${G.players.length > 2 ? 'Više igrača ima isti, najveći broj reči.' : 'Isti broj reči.'}`
+        : G.reason ? `${G.reason} ${w ? `${esc(w.name)} ima najviše reči.` : ''}`
           : iWon ? `Prvi si otkucao ${G.settings.target} reči${dur ? ` za ${dur}` : ''}!` : w ? `${esc(w.name)} je prvi otkucao ${G.settings.target} reči${dur ? ` za ${dur}` : ''}.` : '';
     return `${w ? celebration(w) : ''}<div class="bs-end-card">
       <h2>${G.draw ? '🤝 Nerešeno' : iWon ? '🏆 Pobeda!' : w ? `⌨️ ${esc(w.name)} je pobedio` : 'Kraj runde'}</h2>
       <p>${why}</p>
-      <table class="bs-stats"><tr><th></th><th></th><th title="Otkucane reči">Reči</th><th title="Najbrže otkucana reč">Najbrža</th><th title="Prosečno vreme po osvojenoj reči">Prosek</th><th title="Pobede u ovoj sobi">Pobede</th></tr>${G.players.map(row).join('')}</table>
+      <table class="bs-stats"><tr><th></th><th></th><th title="Otkucane reči">Reči</th><th title="Najbrže otkucana reč">Najbrža</th><th title="Prosečno vreme po osvojenoj reči">Prosek</th><th title="Pobede u ovoj sobi">Pobede</th></tr>${[...G.players].sort((a, b) => b.pts - a.pts).map(row).join('')}</table>
       <div class="bs-end-btns">
-        ${canRematch ? `<button class="btn green" data-kurematch ${meP().rematch ? 'disabled' : ''}>${meP().rematch ? '⏳ Čeka se protivnik…' : f.rematch ? '🔁 Prihvati revanš' : '🔁 Revanš'}</button>` : ''}
+        ${canRematch ? `<button class="btn green" data-kurematch ${meP().rematch ? 'disabled' : ''}>${meP().rematch ? `⏳ Čekaju se ${waitTxt}…` : others().some((p) => p.rematch) ? '🔁 Prihvati revanš' : '🔁 Revanš'}</button>` : ''}
         <button class="btn bs-lookbtn" data-kulook title="Pogledaj sto">👀 Pogledaj sto</button>
         <button class="btn orange" data-kuback>Nazad na sobe</button>
       </div></div>`;
@@ -258,7 +320,7 @@ const KU = (() => {
     $('kuChatForm').classList.toggle('hidden', spec());
     $('kuSound').textContent = SFX.muted ? '🔇' : '🔊';
     $('kuHud').innerHTML = hudHTML();
-    const key = G.phase === 'lobby' ? `lobby|${JSON.stringify(G.settings)}|${G.players.length}|${G.host}` : `table|${G.code}|${G.round}|${G.settings.target}`;
+    const key = G.phase === 'lobby' ? `lobby|${JSON.stringify(G.settings)}|${G.players.length}|${G.host}` : `table|${G.code}|${G.round}|${G.settings.target}|${G.players.map((p) => p.id).join()}`;
     if (G.phase === 'lobby') { $('kuBody').innerHTML = `<div class="sp-table lobby"><div class="sp-felt">${lobbyHTML()}</div></div>`; built = key; } else {
       if (built !== key) { $('kuBody').innerHTML = tableHTML(); built = key; }
       updateTable();
@@ -391,7 +453,7 @@ const KU = (() => {
   $('kuExit').onclick = () => {
     if (!G) return;
     if (!spec() && (G.phase === 'count' || G.phase === 'play')) {
-      modalExtra = () => `<h3>🚪 Napusti igru?</h3><p>Ako sada izađeš, protivnik pobeđuje.</p>
+      modalExtra = () => `<h3>🚪 Napusti igru?</h3><p>${G.players.filter((p) => !p.quit).length > 2 ? 'Ako sada izađeš, ostali nastavljaju bez tebe.' : 'Ako sada izađeš, protivnik pobeđuje.'}</p>
         <div class="row"><button class="ob red" data-kuleave>Napusti</button><button class="ob gray" data-close>Ostani</button></div>`;
       renderModal();
       return;
@@ -416,6 +478,7 @@ const KU = (() => {
   function showRules() {
     modalExtra = () => `<div class="rules"><button class="modal-x" data-close title="Zatvori pravila (Esc)">✕</button><h3>📖 Duel kucanja</h3>
       <p><b>Cilj:</b> prvi otkucaj zadati broj reči (obično 7).</p>
+      <p><b>Igrači.</b> Igra se od 2 do 6 igrača (osnivač bira u sobi). U duelu za dvoje pak klizi ka onome ko gubi. Sa više igrača svako ima svoju stazu: sa svakom osvojenom reči tvoj pak ide korak bliže cilju. Ako neko izađe, ostali nastavljaju.</p>
       <p><b>Kako se igra.</b> Oba igrača na tabli vide istu reč. Kucaj je što brže možeš. Ko je prvi tačno otkuca, dobija poen, a pak na stolu klizi ka protivnikovom golu. Posle kratke pauze stiže nova reč.</p>
       <p><b>Slova.</b> Sve reči su srpske, latinicom. Uz pravilo „Lako“ možeš da kucaš c umesto č i ć, s umesto š, z umesto ž i d umesto đ. Uz „Strogo“ moraju prava slova.</p>
       <p><b>Greške.</b> Pogrešno slovo pocrveni i moraš da ga obrišeš (⌫ ili Backspace). Uz pravilo „Kazna“ pogrešno slovo obriše celu reč i zakoči te na pola sekunde.</p>

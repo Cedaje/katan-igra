@@ -205,7 +205,7 @@ function applyKind() {
   $('promoArtG').classList.toggle('hidden', !gl);
   $('glButtons').classList.toggle('hidden', !gl);
   $('promoH').textContent = ku ? 'Kucaj. Brže. Pobedi!' : sp ? 'Brže. Brže. Najbrže!' : gl ? 'Izaberi. Snimi. Nasmej.' : bs ? 'Rasporedi. Gađaj. Potopi.' : 'Gradi. Trguj. Pobedi.';
-  $('promoP').textContent = ku ? 'Oba igrača dobijaju istu reč, a poen ide onome ko je prvi otkuca. Srpske reči, za 2 igrača.' : sp ? 'Kartaška igra bez čekanja na potez: oba igrača bacaju karte u isto vreme. Za 2 igrača.' : gl ? 'Pozajmi glas likovima iz scene. Igraj sam, ili napravi sobu i podelite uloge sa prijateljima.'
+  $('promoP').textContent = ku ? 'Svi dobijaju istu reč, a poen ide onome ko je prvi otkuca. Srpske reči, od 2 do 6 igrača.' : sp ? 'Kartaška igra bez čekanja na potez: oba igrača bacaju karte u isto vreme. Za 2 igrača.' : gl ? 'Pozajmi glas likovima iz scene. Igraj sam, ili napravi sobu i podelite uloge sa prijateljima.'
     : bs ? 'Napravi sobu, pošalji link prijatelju i odigrajte pomorsku bitku u browseru. Za 2 igrača.'
       : 'Napravi sobu, pošalji link prijateljima i igrajte zajedno u browseru. Od 2 do 8 igrača.';
   renderRooms();

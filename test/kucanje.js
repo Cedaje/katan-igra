@@ -89,4 +89,43 @@ for (const [len, ok] of [['kratke', (n) => n <= 5], ['duge', (n) => n >= 7]]) {
   assert(g.forfeit);
 }
 
+// vise igraca: 4 u sobi, trka do cilja, izlazak jednog ne prekida igru
+{
+  const g = new TypeDuel('M', {});
+  const a = g.addPlayer('A', 'tokenA12345'), b = g.addPlayer('B', 'tokenB12345');
+  assert.throws(() => g.addPlayer('C', 'tokenC12345'), /puna/);
+  g.action(a.id, 'settings', { maxPlayers: 4 });
+  const c = g.addPlayer('C', 'tokenC12345'), d = g.addPlayer('D', 'tokenD12345');
+  assert.throws(() => g.addPlayer('E', 'tokenE12345'), /puna \(4/);
+  g.action(a.id, 'settings', { maxPlayers: 2 });
+  assert.strictEqual(g.settings.maxPlayers, 4, 'ne moze manje mesta od igraca u sobi');
+  g.action(a.id, 'settings', { target: 5 });
+  g.action(a.id, 'start'); g.goAt = 0; g.tick();
+  g.action(c.id, 'type', { text: g.word, n: g.wordNo });
+  assert.throws(() => g.action(d.id, 'type', { text: g.word, n: g.wordNo }), /brži/);
+  g.action(b.id, 'leave');
+  assert.strictEqual(g.phase, 'play', 'igra ide dalje sa 3 igraca');
+  g.action(c.id, 'leave');
+  assert.strictEqual(g.phase, 'play');
+  g.action(d.id, 'leave');
+  assert.strictEqual(g.winner, a.id, 'poslednji preostali pobedjuje');
+  // revans bez onih koji su otisli nije moguc sam sa sobom
+  assert.throws(() => g.action(a.id, 'rematch'), /otišli/);
+}
+// vise igraca: vreme isteklo, dvojica izjednacena na vrhu = nereseno, jedan na vrhu = pobeda
+{
+  const g = new TypeDuel('T', { maxPlayers: 3, time: 60 });
+  const ps = ['A', 'B', 'C'].map((n) => g.addPlayer(n, 'token' + n + '12345'));
+  g.action(ps[0].id, 'start'); g.goAt = 0; g.tick();
+  for (const p of [ps[0], ps[1]]) { g.action(p.id, 'type', { text: g.word, n: g.wordNo }); g.gapUntil = 1; g.tick(); }
+  g.deadline = 1; g.tick();
+  assert(g.draw);
+  for (const p of ps) g.action(p.id, 'rematch');
+  assert.strictEqual(g.phase, 'count');
+  g.goAt = 0; g.tick();
+  g.action(ps[2].id, 'type', { text: g.word, n: g.wordNo });
+  g.deadline = 1; g.tick();
+  assert.strictEqual(g.winner, ps[2].id);
+}
+
 console.log('kucanje: OK');
