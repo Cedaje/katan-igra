@@ -28,6 +28,11 @@
       <section id="hub" class="page hidden">
         <div class="hub-wrap">
           <div id="hubAnn"></div>
+          <div class="hub-tabs" role="tablist">
+            <button class="on" data-hubtab="games" title="Igre koje su gotove i dostupne svima">🎮 Igre</button>
+            <button data-hubtab="beta" title="Igre koje još pravimo: dostupne samo uz admin lozinku">🧪 Beta <span id="betaLock">🔒</span></button>
+          </div>
+          <div id="hubGames">
           <h1 class="hub-title">Izaberi igru</h1>
           <p class="hub-sub">Isti profil, ime, avatar i dostignuća važe u svim igrama.</p>
           <div class="hub-grid">
@@ -43,12 +48,6 @@
                 <div class="hub-meta"><span>👥 2 igrača</span><span>⏱️ 10–20 min</span><span class="hub-open" data-open="brodovi"></span></div></div>
               <span class="hub-play">Igraj ›</span>
             </button>
-            <button class="hub-card" data-kind="glas" title="Otvori sobe za Pozajmi glas">
-              <div class="hub-art art-glas"><svg viewBox="0 0 220 150" id="hubGlas"></svg></div>
-              <div class="hub-txt"><h2>🎙️ Pozajmi glas</h2><p>Snimi svoj glas preko scene iz filma. Muzika i efekti ostaju, a glumci govore tvojim glasom.</p>
-                <div class="hub-meta"><span>👤 solo ili 👥 2–8</span><span>⏱️ 5–15 min</span><span class="hub-open" data-open="glas"></span></div></div>
-              <span class="hub-play">Igraj ›</span>
-            </button>
             <button class="hub-card" data-kind="brzina" title="Otvori sobe za Brzinu">
               <div class="hub-art art-brzina"><svg viewBox="0 0 220 150" id="hubSpeed"></svg></div>
               <div class="hub-txt"><h2>⚡ Brzina</h2><p>Kartaška igra bez čekanja: oba igrača u isto vreme bacaju kartu za jedan veću ili manju. Ko pre ostane bez karata, pobeđuje.</p>
@@ -56,6 +55,27 @@
               <span class="hub-play">Igraj ›</span>
             </button>
             <div class="hub-card soon"><div class="hub-art art-soon">🎲🃏♟️</div><div class="hub-txt"><h2>Uskoro još igara</h2><p>Nove igre stižu na isto mesto, sa istim profilom.</p></div></div>
+          </div>
+          </div>
+          <div id="hubBeta" class="hidden">
+            <h1 class="hub-title">🧪 Beta igre</h1>
+            <p class="hub-sub">Igre koje još pravimo i probamo. Nisu na sajtu za sve igrače.</p>
+            <form id="betaForm" class="beta-form hidden" autocomplete="off">
+              <p>Upiši admin lozinku da otključaš beta igre u ovom browseru.</p>
+              <div class="beta-row"><input id="betaPass" type="password" placeholder="Admin lozinka" autocomplete="current-password"><button class="ob" type="submit">Otključaj</button></div>
+              <small id="betaErr" class="beta-err"></small>
+            </form>
+            <div id="betaOpen" class="hidden">
+              <div class="hub-grid">
+            <button class="hub-card" data-kind="glas" title="Otvori sobe za Pozajmi glas">
+              <div class="hub-art art-glas"><svg viewBox="0 0 220 150" id="hubGlas"></svg></div>
+              <div class="hub-txt"><h2>🎙️ Pozajmi glas</h2><p>Snimi svoj glas preko scene iz filma. Muzika i efekti ostaju, a glumci govore tvojim glasom.</p>
+                <div class="hub-meta"><span>👤 solo ili 👥 2–8</span><span>⏱️ 5–15 min</span><span class="hub-open" data-open="glas"></span></div></div>
+              <span class="hub-play">Igraj ›</span>
+            </button>
+              </div>
+              <button id="betaOff" class="beta-off" title="Sakrij beta igre u ovom browseru">🔒 Zaključaj beta igre</button>
+            </div>
           </div>
         </div>
       </section>

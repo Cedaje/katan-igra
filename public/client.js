@@ -171,11 +171,15 @@ const KIND_INFO = {
   glas: { name: 'Pozajmi glas', ico: '🎙️', nav: '🎙️' },
   brzina: { name: 'Brzina', ico: '⚡', nav: '🃏' },
 };
+// beta igre (sada Pozajmi glas): vide se samo u tabu "Beta", posle admin lozinke
+const BETA_KINDS = ['glas'];
+let betaOn = false;
+const shownKinds = () => Object.entries(KIND_INFO).filter(([k]) => betaOn || !BETA_KINDS.includes(k));
 // druge igre (Potapanje brodova, Pozajmi glas) imaju svoj ekran
 const xCode = () => BS.code() || GL.code() || SP.code();
 function xReset(quiet) { BS.reset(quiet); GL.reset(quiet); SP.reset(quiet); }
 let curKind = 'ostrvo';
-try { if (KIND_INFO[localStorage.getItem('ot_kind')]) curKind = localStorage.getItem('ot_kind'); } catch (_) { /* */ }
+try { if (KIND_INFO[localStorage.getItem('ot_kind')] && !BETA_KINDS.includes(localStorage.getItem('ot_kind'))) curKind = localStorage.getItem('ot_kind'); } catch (_) { /* */ }
 let allRooms = [];
 function setKind(k) {
   if (!KIND_INFO[k]) return;
@@ -203,7 +207,39 @@ function applyKind() {
   renderRooms();
   applyThemeScope();
 }
+function setHubTab(t) {
+  document.querySelectorAll('[data-hubtab]').forEach((b) => b.classList.toggle('on', b.dataset.hubtab === t));
+  $('hubGames').classList.toggle('hidden', t !== 'games');
+  $('hubBeta').classList.toggle('hidden', t !== 'beta');
+  if (t === 'beta' && !betaOn) setTimeout(() => $('betaPass').focus(), 0);
+}
+function applyBeta() {
+  $('betaLock').textContent = betaOn ? '🔓' : '🔒';
+  $('betaForm').classList.toggle('hidden', betaOn);
+  $('betaOpen').classList.toggle('hidden', !betaOn);
+  if (!betaOn && BETA_KINDS.includes(curKind) && !xCode()) setKind('ostrvo');
+  if (!$('top').classList.contains('hidden')) renderTopKinds();
+}
+// kolacic za betu salje server; socket mora ponovo da se poveze da bi ga video
+function betaChanged(on) { betaOn = on; applyBeta(); if (!S && !xCode()) { socket.disconnect(); socket.connect(); } }
+fetch('/api/beta').then((r) => r.json()).then((j) => { betaOn = !!j.on; applyBeta(); }).catch(() => applyBeta());
+$('betaForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pass = $('betaPass').value; $('betaErr').textContent = '';
+  if (!pass) { $('betaErr').textContent = 'Upiši lozinku.'; return; }
+  try {
+    const r = await fetch('/api/beta', { method: 'POST', headers: { 'x-admin': pass } });
+    const j = await r.json();
+    if (!r.ok) { $('betaErr').textContent = j.error || 'Greška.'; SFX.play('error'); return; }
+    $('betaPass').value = ''; betaChanged(true); toast('🧪 Beta igre su otključane u ovom browseru.');
+  } catch (_) { $('betaErr').textContent = 'Nema veze sa serverom.'; }
+});
+$('betaOff').addEventListener('click', async () => {
+  try { await fetch('/api/beta/off', { method: 'POST' }); } catch (_) { /* */ }
+  betaChanged(false); toast('🔒 Beta igre su zaključane.');
+});
 $('hub').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-hubtab]'); if (t) { setHubTab(t.dataset.hubtab); return; }
   const c = e.target.closest('[data-kind]'); if (!c) return;
   setKind(c.dataset.kind); showPage('rooms'); socket.emit('rooms');
 });
@@ -249,6 +285,7 @@ const TOP_SORTS_GL = [['wins', 'Najbolji glas'], ['votes', 'Dobijeni glasovi'], 
 let topKind = null;
 function loadTop() {
   topKind = topKind || curKind;
+  if (!betaOn && BETA_KINDS.includes(topKind)) topKind = 'ostrvo';
   if (!(topKind === 'brodovi' ? TOP_SORTS_BS : topKind === 'glas' ? TOP_SORTS_GL : topKind === 'brzina' ? TOP_SORTS_SP : TOP_SORTS).some(([k]) => k === topSort)) topSort = 'wins';
   $('topBody').innerHTML = '<p class="set-note">Učitavam…</p>';
   renderTopKinds();
@@ -257,7 +294,7 @@ function loadTop() {
 function renderTopKinds() {
   let el = $('topKinds');
   if (!el) { el = document.createElement('div'); el.id = 'topKinds'; el.className = 'seg2 top-tabs top-kinds'; $('topTabs').before(el); }
-  el.innerHTML = Object.entries(KIND_INFO).map(([k, K]) => `<button class="${topKind === k ? 'on' : ''}" data-topkind="${k}">${K.ico} ${K.name}</button>`).join('');
+  el.innerHTML = shownKinds().map(([k, K]) => `<button class="${topKind === k ? 'on' : ''}" data-topkind="${k}">${K.ico} ${K.name}</button>`).join('');
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-topkind]'); if (b) { topKind = b.dataset.topkind; loadTop(); } });
 function renderTop() {
@@ -316,6 +353,7 @@ let nameSync = null;
 let profKind = null; // cija statistika se vidi u profilu
 function renderProfile() {
   profKind = profKind || curKind;
+  if (!betaOn && BETA_KINDS.includes(profKind)) profKind = 'ostrvo';
   const nm = $('nameInput').value.trim();
   const col = PREFS.color || COLOR_ORDER[0];
   const av = AVATARS[PREFS.avatar ?? 0];
@@ -339,7 +377,7 @@ function renderProfile() {
   $('profBody').innerHTML = `
     <div class="set-card prof-card"><div class="prof-av ${PREFS.frame !== 'nema' ? 'fr-' + PREFS.frame : ''}" style="--pc:${col}">${av}</div><b class="prof-name" style="color:${col}">${esc(nm) || '…'}</b>${PREFS.title ? `<i class="prof-title">${TITLES[PREFS.title]}</i>` : ''}<small>Ovako te vide ostali igrači u sobi.</small></div>
     <div class="set-card"><h3>📊 Moja statistika</h3>
-      <div class="seg2 stat-kinds">${Object.entries(KIND_INFO).map(([k, K]) => `<button class="${profKind === k ? 'on' : ''}" data-profkind="${k}">${K.ico} ${K.name}</button>`).join('')}</div>
+      <div class="seg2 stat-kinds">${shownKinds().map(([k, K]) => `<button class="${profKind === k ? 'on' : ''}" data-profkind="${k}">${K.ico} ${K.name}</button>`).join('')}</div>
       ${profKind === 'glas' ? (gs.glas ? `<div class="stat-grid">
         <div><b>${gs.glas.games}</b><small>Odigrane scene</small></div><div><b>${gs.glas.lines}</b><small>Snimljene replike</small></div><div><b>${gs.glas.duels}</b><small>Dueli</small></div>
         <div><b>${gs.glas.wins}</b><small>Najbolji glas</small></div><div><b>${gs.glas.votes}</b><small>Dobijeni glasovi</small></div><div><b>${Math.round(gs.glas.playMs / 360000) / 10}h</b><small>Vreme igranja</small></div></div>` : '<p class="set-note">Učitavam…</p>')

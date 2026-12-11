@@ -41,6 +41,31 @@ function adminOk(req) {
   adminFails.set(ip, f);
   return 'bad';
 }
+// ---- Beta igre (sada: Pozajmi glas): vide ih samo oni koji upisu admin lozinku ----
+// Browser dobija kolacic sa otiskom lozinke (ne samu lozinku). Ako se lozinka promeni, kolacic prestaje da vazi.
+const BETA_KINDS = new Set(['glas']);
+const betaKey = () => { const p = process.env.ADMIN_PASSWORD; return p && p.length >= 6 ? crypto.createHash('sha256').update('beta-igre|' + p).digest('hex') : null; };
+function hasBeta(cookieHeader) {
+  const key = betaKey(); if (!key) return false;
+  const m = /(?:^|;\s*)ot_beta=([0-9a-f]{64})/.exec(String(cookieHeader || ''));
+  return !!m && crypto.timingSafeEqual(Buffer.from(m[1]), Buffer.from(key));
+}
+function setBetaCookie(req, res, on) {
+  const secure = req.secure || req.get('x-forwarded-proto') === 'https' ? '; Secure' : '';
+  res.append('Set-Cookie', on ? `ot_beta=${betaKey()}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}` : `ot_beta=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${secure}`);
+}
+app.set('trust proxy', 1);
+app.get('/api/beta', (req, res) => res.json({ on: hasBeta(req.headers.cookie) }));
+app.post('/api/beta', (req, res) => {
+  const ok = adminOk(req);
+  if (ok === 'off') return res.status(403).json({ error: 'Beta nije uključena. Na serveru dodaj promenljivu ADMIN_PASSWORD (bar 6 znakova).' });
+  if (ok === 'wait') return res.status(429).json({ error: 'Previše pogrešnih lozinki. Probaj ponovo za 10 minuta.' });
+  if (ok === 'bad') return res.status(401).json({ error: 'Pogrešna lozinka.' });
+  setBetaCookie(req, res, true);
+  res.json({ on: true });
+});
+app.post('/api/beta/off', (req, res) => { setBetaCookie(req, res, false); res.json({ on: false }); });
+
 app.get('/admin', (_req, res) => res.sendFile(path.join(__dirname, 'admin.html')));
 app.post('/admin/api', express.json({ limit: '2kb' }), (req, res) => {
   const ok = adminOk(req);
@@ -68,7 +93,7 @@ app.post('/admin/api', express.json({ limit: '2kb' }), (req, res) => {
 
 const STORE = require('./store');
 const games = new Map(); // code -> Game
-GLAS.routes(app, { adminOk, games, broadcast: (g) => broadcast(g) });
+GLAS.routes(app, { adminOk, hasBeta, setBetaCookie, games, broadcast: (g) => broadcast(g) });
 
 // ---------- cuvanje partija (baza ili fajl), da prezive restart servera ----------
 const SAVE_FILE = process.env.SAVE_FILE || path.join(__dirname, 'data', 'games.json');
@@ -118,15 +143,21 @@ const roomSockets = (code) => [...io.of('/').sockets.values()].filter((s) => s.d
 
 // igra koja traje (moze da se gleda)
 const LIVE = new Set(['setup', 'play', 'place', 'battle', 'record', 'show', 'vote', 'count']);
-function roomList() {
+function roomList(beta) {
   return [...games.values()]
-    .filter((g) => (g.phase === 'lobby' || LIVE.has(g.phase)) && !g.settings.private && g.players.length)
+    .filter((g) => (g.phase === 'lobby' || LIVE.has(g.phase)) && !g.settings.private && g.players.length && (beta || !BETA_KINDS.has(kindOf(g))))
     .map((g) => ({
       kind: kindOf(g), ...g.summary(), names: g.players.map((p) => p.name),
       live: g.phase !== 'lobby', watchers: roomSockets(g.code).filter((s) => s.data.spectator).length,
     }));
 }
-function sendRooms(target = io) { target.emit('rooms', roomList()); }
+function sendRooms(target) {
+  const lists = {};
+  for (const s of target ? [target] : io.of('/').sockets.values()) s.emit('rooms', lists[!!s.beta] ||= roomList(!!s.beta));
+}
+// beta igra (npr. Pozajmi glas) je dostupna samo uz admin lozinku
+const BETA_LOCKED = 'Ova igra je u beta fazi i nije dostupna.';
+const betaBlocked = (socket, kind) => BETA_KINDS.has(kind) && !socket.beta;
 
 // gledalac: vidi samo ono sto je javno (bez tudjih karata i brodova), ne moze da igra
 function spectatorView(game) {
@@ -206,6 +237,7 @@ function leaveRoom(socket) {
 const BANNED = 'Tvoj nalog je blokirao administrator igre.';
 io.on('connection', (socket) => {
   socket.data = {};
+  socket.beta = hasBeta(socket.request.headers.cookie);
   const reply = (cb, payload) => typeof cb === 'function' && cb(payload);
   sendRooms(socket);
   if (PROFILES.getAnnounce()) socket.emit('announce', PROFILES.getAnnounce());
@@ -225,6 +257,7 @@ io.on('connection', (socket) => {
 
   socket.on('create', ({ name, token, settings, kind } = {}, cb) => {
     if (PROFILES.isBanned(token)) return reply(cb, { ok: false, error: BANNED });
+    if (betaBlocked(socket, kind)) return reply(cb, { ok: false, error: BETA_LOCKED });
     name = PROFILES.nameFor(token, name);
     const code = newCode();
     const game = new (KINDS[kind] || Game)(code, settings || {});
@@ -240,7 +273,7 @@ io.on('connection', (socket) => {
   socket.on('join', ({ code, name, token, rejoinOnly } = {}, cb) => {
     code = String(code || '').toUpperCase().trim();
     const game = games.get(code);
-    if (!game) return reply(cb, { ok: false, error: 'Soba ne postoji. Proveri kod.' });
+    if (!game || betaBlocked(socket, kindOf(game))) return reply(cb, { ok: false, error: 'Soba ne postoji. Proveri kod.' });
     if (PROFILES.isBanned(token)) return reply(cb, { ok: false, error: BANNED });
     name = PROFILES.nameFor(token, name);
     let pl = token && game.players.find((p) => p.token === token);
@@ -261,7 +294,7 @@ io.on('connection', (socket) => {
   socket.on('spectate', ({ code, name, token } = {}, cb) => {
     code = String(code || '').toUpperCase().trim();
     const game = games.get(code);
-    if (!game) return reply(cb, { ok: false, error: 'Soba ne postoji. Proveri kod.' });
+    if (!game || betaBlocked(socket, kindOf(game))) return reply(cb, { ok: false, error: 'Soba ne postoji. Proveri kod.' });
     if (PROFILES.isBanned(token)) return reply(cb, { ok: false, error: BANNED });
     if (game.phase === 'ended' && !(socket.data.spectator && socket.data.code === code)) return reply(cb, { ok: false, error: 'Ova partija je već završena.' });
     const old = socket.data.code && socket.data.code !== code ? games.get(socket.data.code) : null;
