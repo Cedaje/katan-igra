@@ -51,9 +51,9 @@ function adminOk(req) {
   adminFails.set(ip, f);
   return 'bad';
 }
-// ---- Beta igre (sada: Pozajmi glas): vide ih samo oni koji upisu admin lozinku ----
+// ---- Beta igre (sada: Pozajmi glas i Klimavi toranj): vide ih samo oni koji upisu admin lozinku ----
 // Browser dobija kolacic sa otiskom lozinke (ne samu lozinku). Ako se lozinka promeni, kolacic prestaje da vazi.
-const BETA_KINDS = new Set(['glas']);
+const BETA_KINDS = new Set(['glas', 'toranj']);
 const betaKey = () => { const p = process.env.ADMIN_PASSWORD; return p && p.length >= 6 ? crypto.createHash('sha256').update('beta-igre|' + p).digest('hex') : null; };
 function hasBeta(cookieHeader) {
   const key = betaKey(); if (!key) return false;
