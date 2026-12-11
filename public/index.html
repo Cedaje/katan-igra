@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Igraonica</title>
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">{ "imports": { "three": "/lib/three/three.module.js" } }</script>
 </head>
 <body>
   <!-- Meni + sobe + lobi -->
@@ -60,6 +61,12 @@
                 <div class="hub-meta"><span>👥 2–6 igrača</span><span>⏱️ 1–3 min</span><span class="hub-open" data-open="kucanje"></span></div></div>
               <span class="hub-play">Igraj ›</span>
             </button>
+            <button class="hub-card" data-kind="toranj" title="Otvori sobe za Klimavi toranj">
+              <div class="hub-art art-toranj"><svg viewBox="0 0 220 150" id="hubTower"></svg></div>
+              <div class="hub-txt"><h2>🧱 Klimavi toranj</h2><p>Izvuci drvenu kocku iz tornja i stavi je na vrh. Sve se klima kao pravo. Ko sruši toranj, gubi!</p>
+                <div class="hub-meta"><span>👥 2–6 igrača</span><span>⏱️ 5–15 min</span><span class="hub-open" data-open="toranj"></span></div></div>
+              <span class="hub-play">Igraj ›</span>
+            </button>
             <div class="hub-card soon"><div class="hub-art art-soon">🎲🃏♟️</div><div class="hub-txt"><h2>Uskoro još igara</h2><p>Nove igre stižu na isto mesto, sa istim profilom.</p></div></div>
           </div>
           </div>
@@ -111,6 +118,7 @@
             <svg viewBox="-110 -100 220 200" width="200"><g id="promoHex"></g></svg>
           </div>
           <div class="promo-art hidden" id="promoArtG"><svg viewBox="0 0 220 150" width="220" id="promoGlas"></svg></div>
+          <div class="promo-art hidden" id="promoArtW"><svg viewBox="0 0 220 150" width="220" id="promoTower"></svg></div>
           <div class="promo-art hidden" id="promoArtT"><svg viewBox="0 0 220 150" width="220" id="promoType"></svg></div>
           <div class="promo-art hidden" id="promoArtS"><svg viewBox="0 0 220 150" width="220" id="promoSpeed"></svg></div>
           <div class="promo-art hidden" id="promoArtB"><svg viewBox="0 0 220 150" width="220" id="promoSea"></svg></div>
@@ -285,6 +293,49 @@
     <div id="spEnd" class="bs-end hidden"></div>
   </section>
 
+  <!-- Klimavi toranj -->
+  <section id="twgame" class="hidden">
+    <div class="sp-corner left">
+      <button id="twExit" class="sp-cbtn" title="Napusti igru i vrati se na sobe">🚪</button>
+      <button id="twRules" class="sp-cbtn" title="Pravila igre">📖</button>
+    </div>
+    <div class="sp-corner right">
+      <button id="twSound" class="sp-cbtn" title="Zvuk">🔊</button>
+      <button id="twSideBtn" class="sp-cbtn" title="Dnevnik i ćaskanje">💬<i id="twBadgeChat"></i></button>
+    </div>
+    <div class="sp-main">
+      <div class="sp-center tw-center">
+        <div class="sp-hud" id="twHud"></div>
+        <div class="sp-body tw-body" id="twLobby"></div>
+        <div class="tw-play hidden" id="twPlay">
+          <div class="tw-stage" id="twStage"></div>
+          <div class="tw-loading" id="twLoading"><b>🧱 Slažem toranj…</b><small>Učitavam 3D i fiziku</small></div>
+          <div class="tw-bar" id="twBar"></div>
+          <div class="tw-pad hidden" id="twPad">
+            <button data-pad="up" title="Podigni kocku (W, strelica gore ili točkić)">⬆</button>
+            <button data-pad="down" title="Spusti kocku (S, strelica dole ili točkić)">⬇</button>
+            <button data-pad="rot" title="Okreni kocku za 90° (R)">↻</button>
+            <button data-pad="top" title="Podigni kocku iznad vrha tornja (Space)">⤒</button>
+          </div>
+          <div class="tw-cam">
+            <button data-pad="camL" title="Okreni pogled levo (A ili strelica levo)">⟲</button>
+            <button data-pad="camR" title="Okreni pogled desno (D ili strelica desno)">⟳</button>
+          </div>
+        </div>
+      </div>
+      <aside class="bs-side sp-side" id="twSide">
+        <button id="twSideClose" class="side-close" title="Zatvori panel">✕ Nazad na toranj</button>
+        <div class="sp-room" id="twRoom"></div>
+        <div class="bs-log" id="twLog"></div>
+        <div class="bs-chatbox">
+          <div id="twChat" class="chat-list"></div>
+          <form class="chat-form" id="twChatForm"><input maxlength="300" placeholder="Pošalji poruku" autocomplete="off"><button>➤</button></form>
+        </div>
+      </aside>
+    </div>
+    <div id="twEnd" class="bs-end hidden"></div>
+  </section>
+
   <!-- Duel kucanja -->
   <section id="kugame" class="hidden">
     <div class="sp-corner left">
@@ -355,6 +406,7 @@
   <script src="brodovi.js"></script>
   <script src="brzina.js"></script>
   <script src="kucanje.js"></script>
+  <script src="toranj.js"></script>
   <script src="glas-engine.js"></script>
   <script src="glas.js"></script>
 </body>
