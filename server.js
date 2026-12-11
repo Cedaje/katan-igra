@@ -5,9 +5,10 @@ const { Server } = require('socket.io');
 const { Game, GameError } = require('./game');
 const { BattleshipGame } = require('./brodovi');
 const { SpeedGame } = require('./brzina');
+const { TypeDuel } = require('./kucanje');
 const GLAS = require('./glas');
 // sve igre na sajtu: kljuc je vrsta igre
-const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame };
+const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame, kucanje: TypeDuel };
 const kindOf = (g) => g.kind || 'ostrvo';
 const { timeoutTick } = require('./bot');
 const PROFILES = require('./profiles');
@@ -193,7 +194,7 @@ setInterval(() => {
 // ---- admin: sobe ----
 function adminRooms() {
   return [...games.values()].sort((a, b) => b.lastActivity - a.lastActivity).map((g) => ({
-    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
+    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'kucanje' ? 'kucanje' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
     players: g.players.map((p) => ({ id: p.id, name: p.name, connected: !!p.connected, out: !!(p.quit || p.kicked) })),
   }));
 }

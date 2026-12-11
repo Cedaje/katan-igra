@@ -1221,3 +1221,130 @@ body.anim-off .sp-over { animation: none !important; }
 @keyframes spFlipIn { 0% { scale: 0 1; filter: brightness(.7); } 55% { scale: .15 1; } 100% { scale: 1 1; filter: none; } }
 .sp-row .sp-card.face, .sp-row .sp-back { transition: transform .12s; }
 .sp-ghost.mine.face { border: calc(var(--cw) * .045) solid #39c6f4; }
+
+/* ---------- Duel kucanja ---------- */
+/* gornja traka, uglovi, panel i podesavanja dele stil sa Brzinom (.sp-*) */
+#kugame { position: fixed; inset: 0; display: flex; flex-direction: column; color: #fff; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, #f7f5ff 0%, #e6e3f5 55%, #d9d5ee 100%);
+  --tw: min(580px, 92vw, 49vh); --cw: calc(var(--tw) / 5); --key: min(56px, 7.3vw, 6.2vh); --kgap: min(6px, .7vw); }
+.ku-center { gap: 8px; }
+.ku-body { flex: 1; justify-content: flex-start; }
+.ku-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ku-pipsrow { display: flex; gap: 10px; }
+.ku-pips { display: flex; gap: 3px; }
+.ku-pips.red { flex-direction: row-reverse; }
+.ku-pips i { width: 9px; height: 9px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px #c9c4e6; transition: background .3s, transform .3s; }
+.ku-pips.blue i.on { background: #2f7df6; box-shadow: none; transform: scale(1.15); }
+.ku-pips.red i.on { background: #ec3b4c; box-shadow: none; transform: scale(1.15); }
+
+.ku-stage { display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* tabla sa reci */
+.ku-sign { position: relative; z-index: 4; min-width: calc(var(--tw) * .56); max-width: 96vw; padding: calc(var(--tw) * .012) 24px calc(var(--tw) * .02); margin-bottom: calc(var(--tw) * -.06);
+  background: linear-gradient(#f6f5f0, #dfddd5); border: 5px solid #ef4655; border-radius: 6px; text-align: center; color: #12112b;
+  box-shadow: 0 6px 0 #b9b4a6, 0 12px 20px rgba(40,30,100,.25); transition: border-color .25s, background .25s; }
+.ku-sign b { display: block; font: 900 calc(var(--tw) * .11)/1.1 "Arial Black", "Segoe UI Black", Arial, sans-serif; letter-spacing: .02em; white-space: nowrap; min-height: 1.1em; }
+.ku-sign.long b { font-size: calc(var(--tw) * .08); }
+.ku-sign.flip { animation: kuFlip .45s ease-out; }
+@keyframes kuFlip { 0% { transform: rotateX(80deg); opacity: .3; } 60% { transform: rotateX(-12deg); opacity: 1; } 100% { transform: none; } }
+.ku-sign.won-me { border-color: #2f7df6; background: linear-gradient(#e9f6ff, #c7e5ff); }
+.ku-sign.won-foe { border-color: #ec3b4c; background: linear-gradient(#fff0f0, #ffd3d6); }
+.ku-sign.won-me b, .ku-sign.won-foe b { animation: kuPop .4s ease-out; }
+.ku-foeprog { display: flex; justify-content: center; align-items: center; gap: 4px; min-height: 10px; font-size: 11px; font-weight: 800; color: #a81f2e; }
+.ku-foeprog span { margin-right: 4px; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ku-foeprog i { width: 8px; height: 8px; border-radius: 50%; background: #c9c4bc; transition: background .15s; }
+.ku-foeprog i.on { background: #ec3b4c; }
+.ku-badge { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 8px); white-space: nowrap; padding: 4px 14px; border-radius: 999px; font-weight: 900; font-size: 15px; color: #fff; background: #2b2752; box-shadow: 0 3px 0 #15122e; pointer-events: none; }
+.ku-badge:empty { display: none; }
+.ku-badge small { opacity: .8; font-weight: 700; }
+.ku-sign.won-me .ku-badge { background: #2f7df6; box-shadow: 0 3px 0 #1b4fb3; animation: kuPop .35s ease-out; }
+.ku-sign.won-foe .ku-badge { background: #ec3b4c; box-shadow: 0 3px 0 #a81f2e; animation: kuPop .35s ease-out; }
+@keyframes kuPop { 0% { scale: .6; } 60% { scale: 1.12; } 100% { scale: 1; } }
+
+/* sto sa stazom (lagano nagnut kao da se gleda odozgo) */
+.ku-tablewrap { position: relative; width: var(--tw); perspective: 1100px; z-index: 1; }
+.ku-table { position: relative; aspect-ratio: 1 / .8; padding: 5%; border-radius: calc(var(--tw) * .08); transform: rotateX(22deg); transform-origin: 50% 100%;
+  background: linear-gradient(#ffcf5a, #f4a92c); box-shadow: 0 calc(var(--tw) * .035) 0 #d0841a, 0 26px 34px rgba(60,40,110,.3); }
+.ku-top { position: relative; height: 100%; border-radius: calc(var(--tw) * .05); background: linear-gradient(#41d8e6, #2bc3d4); box-shadow: inset 0 0 0 calc(var(--tw) * .012) #1aa3b7, inset 0 8px 18px rgba(0,60,80,.25); }
+.ku-leg { position: absolute; bottom: calc(var(--tw) * -.07); width: 8%; height: 16%; border-radius: 0 0 40% 40%; background: linear-gradient(90deg, #a44a14, #c9661f 60%, #9a4212); z-index: -1; }
+.ku-leg.l { left: 9%; } .ku-leg.r { right: 9%; }
+.ku-lane { position: absolute; left: 33%; width: 34%; top: 6%; bottom: 6%; border-radius: calc(var(--tw) * .03); background: linear-gradient(90deg, #1d3a8a, #24479f 50%, #1d3a8a);
+  border-left: calc(var(--tw) * .01) solid #f4f4ff; border-right: calc(var(--tw) * .01) solid #f4f4ff; box-shadow: inset 0 6px 14px rgba(0,0,30,.4); }
+.ku-goal { position: absolute; left: 4%; right: 4%; height: 8%; border-radius: 999px; transition: filter .2s; }
+.ku-goal.red { top: 2.5%; background: linear-gradient(#ff6b77, #e33445); box-shadow: 0 4px 0 #a81f2e; }
+.ku-goal.blue { bottom: 2.5%; background: linear-gradient(#5fe0ff, #22b4ea); box-shadow: 0 4px 0 #157fb0; }
+.ku-goal.flash { animation: kuGoal .7s ease-out; }
+@keyframes kuGoal { 0%, 100% { filter: none; } 25% { filter: brightness(1.6) drop-shadow(0 0 14px #fff); } }
+.ku-line { position: absolute; left: -12%; right: -12%; top: 50%; height: 2px; background: #fff; opacity: .9; }
+.ku-puck { --y: 50; position: absolute; left: 50%; top: calc(var(--y) * 1%); width: 56%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 42% 38%, #fff7b0 0 18%, #ffe03a 30%, #f5c400 70%, #e5ad00 100%);
+  box-shadow: 0 calc(var(--tw) * .022) 0 #b88600, 0 calc(var(--tw) * .04) 14px rgba(0,0,40,.45);
+  transition: top .6s cubic-bezier(.3,1.35,.5,1); z-index: 2; }
+.ku-puck.hit { animation: kuHit .5s ease-out; }
+@keyframes kuHit { 0% { scale: 1; } 30% { scale: 1.18 .86; } 60% { scale: .94 1.06; } 100% { scale: 1; } }
+/* zetoni: koliko reci jos treba (plavi su tvoji) */
+.ku-stack { position: absolute; width: 9%; height: 46%; }
+.ku-stack.blue { left: 19%; bottom: 7%; }
+.ku-stack.red { right: 19%; top: 7%; }
+.ku-stack i { position: absolute; left: 0; width: 100%; aspect-ratio: 1.5 / 1; border-radius: 50%; bottom: calc(var(--i) * (88% / var(--n)));
+  transition: transform .45s cubic-bezier(.3,1.4,.5,1), opacity .35s; }
+.ku-stack.blue i { background: radial-gradient(ellipse at 45% 35%, #5d9bff, #2f6fe0 70%); box-shadow: 0 4px 0 #173f99; }
+.ku-stack.red i { background: radial-gradient(ellipse at 45% 35%, #ff7b86, #e03445 70%); box-shadow: 0 4px 0 #8f1520; }
+.ku-stack i.gone { transform: translateY(-160%) scale(.2); opacity: 0; }
+.ku-over { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+
+/* plocice sa slovima */
+.ku-tiles { --tile: min(64px, 11vw, 6.6vh); position: relative; z-index: 3; display: flex; gap: calc(var(--tile) * .1); margin-top: calc(var(--tile) * -.45); min-height: calc(var(--tile) * 1.1); }
+.ku-tiles.long { --tile: min(48px, 6.6vw, 5.2vh); }
+.ku-tile { display: grid; place-items: center; width: var(--tile); height: calc(var(--tile) * 1.08); border-radius: calc(var(--tile) * .16); background: #fff8e4; color: #1b1840;
+  font: 900 calc(var(--tile) * .6)/1 "Arial Black", "Segoe UI Black", Arial, sans-serif; box-shadow: 0 calc(var(--tile) * .09) 0 #d8c69b, 0 8px 14px rgba(40,30,100,.2); transition: background .15s, color .15s; }
+.ku-tile.ghost { color: rgba(27,24,64,.2); }
+.ku-tile.caret { box-shadow: inset 0 0 0 3px #f5b400, 0 calc(var(--tile) * .09) 0 #e0a91a, 0 8px 14px rgba(40,30,100,.2); }
+.ku-tile.caret::after { content: ''; position: absolute; width: calc(var(--tile) * .6); height: 4px; margin-top: calc(var(--tile) * .78); border-radius: 2px; background: #f5b400; animation: bsPulse 1s ease-in-out infinite; }
+.ku-tile.ok { background: #fff; animation: kuTile .18s ease-out; }
+.ku-tile.bad { background: #ffd9dc; color: #e5344a; animation: kuTile .18s ease-out; }
+@keyframes kuTile { 0% { transform: translateY(-6px) scale(1.12); } 100% { transform: none; } }
+.ku-tiles.won .ku-tile { background: #c8f5d2; color: #116b2e; box-shadow: 0 calc(var(--tile) * .09) 0 #6fcf8a, 0 8px 14px rgba(40,30,100,.2); animation: kuWave .5s ease-out backwards; }
+.ku-tiles.won .ku-tile:nth-child(2) { animation-delay: .04s; } .ku-tiles.won .ku-tile:nth-child(3) { animation-delay: .08s; } .ku-tiles.won .ku-tile:nth-child(4) { animation-delay: .12s; }
+.ku-tiles.won .ku-tile:nth-child(5) { animation-delay: .16s; } .ku-tiles.won .ku-tile:nth-child(6) { animation-delay: .2s; } .ku-tiles.won .ku-tile:nth-child(n+7) { animation-delay: .24s; }
+@keyframes kuWave { 0% { transform: none; } 40% { transform: translateY(-12px); } 100% { transform: none; } }
+.ku-tiles.lost .ku-tile { background: #e6e3f2; color: #8b87a8; box-shadow: 0 calc(var(--tile) * .09) 0 #bdb8d6; }
+.ku-tiles.frozen { opacity: .55; }
+.ku-tiles.shake { animation: spShake .35s; }
+.ku-tiles.nudge { animation: kuNudge .2s; }
+@keyframes kuNudge { 0%, 100% { translate: 0; } 50% { translate: 4px; } }
+
+/* tastatura na ekranu */
+.ku-kb { display: flex; flex-direction: column; align-items: center; gap: var(--kgap); margin-top: 14px; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+.ku-krow { display: flex; gap: var(--kgap); }
+.ku-key { box-sizing: border-box; width: var(--key); height: calc(var(--key) * 1.02); padding: 0; border-radius: calc(var(--key) * .18); border: 2px solid #d9d5ee; background: linear-gradient(#fff, #f3f1fb); color: #1b1840;
+  font: 900 calc(var(--key) * .4)/1 "Arial Black", "Segoe UI Black", Arial, sans-serif; box-shadow: 0 calc(var(--key) * .08) 0 #b9b4d6; cursor: pointer; transition: transform .08s, box-shadow .08s; }
+.ku-key.back { width: calc(var(--key) * 1.7); background: linear-gradient(#fff1f1, #ffdcdc); color: #c42335; }
+.ku-key:active { transform: translateY(calc(var(--key) * .06)); box-shadow: 0 calc(var(--key) * .02) 0 #b9b4d6; }
+.ku-key.down { animation: kuKey .2s; }
+@keyframes kuKey { 0% { background: #ffe680; transform: translateY(calc(var(--key) * .06)); box-shadow: 0 1px 0 #b9b4d6; } 100% { transform: none; } }
+#kugame:not(.typing) .ku-kb { opacity: .55; }
+body.anim-off #kugame * { animation: none !important; transition: none !important; }
+
+/* telefon: sto se smanji, tastatura zauzme sirinu ekrana */
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  #kugame { --tw: min(92vw, 48vh, calc(100vh - 400px)); --key: min(44px, 7.4vw); --kgap: .8vw; }
+  .ku-key { height: min(calc(var(--key) * 1.75), 7vh); border-width: 1px; }
+  .ku-kb { margin-top: 10px; }
+  .ku-pips i { width: 6px; height: 6px; }
+  .ku-pipsrow { gap: 6px; }
+  .ku-badge { font-size: 12px; }
+  .ku-sign { padding: 2px 12px 4px; border-width: 4px; }
+}
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  #kugame { --tw: min(60vw, 52vh); --key: min(40px, 5.6vw); }
+  .ku-key { height: calc(var(--key) * .95); }
+  .ku-pipsrow { display: none; }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .ku-stage { flex: 1; }
+  .ku-kb { margin-top: auto; padding: 12px 0 4px; }
+  .ku-key { height: min(calc(var(--key) * 2.3), 8.5vh); font-size: calc(var(--key) * .55); }
+}
+/* soba Brzine i Duela kucanja na telefonu: plocice i link staju u sirinu */
+.sp-presets .tile { width: auto; min-width: 0; }
+.sp-lobby .bs-inv .invite { width: 100%; min-width: 0; }
