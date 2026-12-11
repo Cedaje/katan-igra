@@ -136,6 +136,9 @@ const SFX = (() => {
     place() { tone(180, 0.12, { vol: 0.25, to: 120 }); noise(0.08, { vol: 0.18, freq: 800, q: 1 }); },
     pickup() { tone(260, 0.1, { vol: 0.15, to: 420, type: 'triangle' }); },
     rotate() { noise(0.12, { vol: 0.15, freq: 1800, to: 3200, q: 2 }); },
+    // Klimavi toranj: drveni kvrc kad kocka udari (jacina zavisi od udarca) i rusenje tornja
+    wood(v = 0.3) { const f = 190 + Math.random() * 160; tone(f, 0.07, { type: 'triangle', vol: Math.min(0.45, v), to: f * 0.7 }); noise(0.035, { vol: Math.min(0.3, v * 0.6), freq: 1400 + Math.random() * 900, q: 2.5 }); },
+    tumble() { for (let i = 0; i < 14; i++) knock(i * 0.06 + Math.random() * 0.05, 140 + Math.random() * 180, 0.32 - i * 0.015); noise(0.8, { vol: 0.12, freq: 600, to: 200, q: 0.6 }); },
     shuffle() { for (let i = 0; i < 5; i++) { tone(160 + i * 15, 0.08, { vol: 0.15, at: i * 0.07, to: 110 }); } },
   };
 

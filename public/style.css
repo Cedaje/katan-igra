@@ -1384,3 +1384,51 @@ body.anim-off #kugame * { animation: none !important; transition: none !importan
   .ku-chip-pts { min-width: 22px; height: 22px; font-size: 13px; border-radius: 6px; }
   #kugame .ku-chips .sp-clock { min-width: 44px; height: 34px; }
 }
+
+/* ===== Klimavi toranj ===== */
+#twgame { position: fixed; inset: 0; display: flex; flex-direction: column; color: #fff; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, #f7f5ff 0%, #e6e3f5 55%, #d9d5ee 100%); }
+#twgame .tw-center { padding-bottom: 0; }
+#twgame .sp-hud { position: relative; z-index: 3; pointer-events: none; }
+#twgame .sp-hud .ku-chip, #twgame .sp-hud .sp-tips { pointer-events: auto; }
+.tw-body { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; }
+.tw-play { position: absolute; inset: 0; z-index: 1; }
+.tw-stage { position: absolute; inset: 0; background: linear-gradient(#7cc6f2, #c9ecff 55%, #fff6e2); }
+.tw-canvas { display: block; width: 100%; height: 100%; cursor: default; }
+.tw-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 26px; border-radius: 16px;
+  background: #fff; color: #1b1840; box-shadow: 0 6px 0 #b9b4d6, 0 12px 26px rgba(40,30,100,.25); text-align: center; max-width: 88vw; }
+.tw-loading b { font-size: 20px; } .tw-loading small { color: #6b668f; }
+.tw-height { min-width: 64px; }
+.tw-chip { transition: transform .25s, box-shadow .25s; }
+.tw-chip.turn { transform: translateY(-2px) scale(1.06); box-shadow: 0 0 0 3px var(--pc), 0 0 18px var(--pc), 0 3px 0 rgba(40,30,100,.2); }
+.tw-chip.turn::after { content: '👉'; margin-left: -2px; animation: twPoint .8s ease-in-out infinite alternate; }
+.tw-chip.me.turn { box-shadow: 0 0 0 3px #ffd54a, 0 0 22px #ffd54a, 0 3px 0 rgba(40,30,100,.2); }
+@keyframes twPoint { from { transform: translateX(0); } to { transform: translateX(-4px); } }
+/* poruka dole: sta sad da radim */
+.tw-bar { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 3; pointer-events: none; max-width: calc(100vw - 24px); }
+.tw-msg { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-radius: 999px; background: rgba(27,24,64,.86); color: #fff; font-weight: 800; font-size: 16px;
+  box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 8px 20px rgba(20,10,60,.3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-msg.ok { background: #2fae58; } .tw-msg.bad { background: #e5344a; } .tw-msg.wait { background: #f29b1c; }
+.tw-ring { --p: 0; width: 24px; height: 24px; border-radius: 50%; flex: none; background: conic-gradient(#fff calc(var(--p) * 1%), rgba(255,255,255,.3) 0); -webkit-mask: radial-gradient(circle, transparent 6px, #000 7px); mask: radial-gradient(circle, transparent 6px, #000 7px); }
+/* dugmad: gore/dole/okreni/na vrh (telefon) i okretanje pogleda */
+.tw-pad { position: absolute; right: 14px; bottom: 74px; z-index: 3; display: grid; grid-template-columns: repeat(2, 58px); gap: 10px; }
+.tw-pad button, .tw-cam button { width: 58px; height: 58px; border-radius: 16px; border: 0; font-size: 26px; font-weight: 900; color: #1b1840; background: #fff; box-shadow: 0 4px 0 #b9b4d6, 0 8px 16px rgba(40,30,100,.22); touch-action: none; user-select: none; -webkit-user-select: none; }
+.tw-pad button:active, .tw-cam button:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9b4d6; }
+.tw-pad:not(.holding) button { opacity: .55; }
+.tw-pad.holding button { background: #ffe066; }
+.tw-cam { position: absolute; left: 14px; bottom: 74px; z-index: 3; display: flex; gap: 10px; }
+.tw-cam button { width: 48px; height: 48px; font-size: 22px; }
+@media (pointer: fine) {
+  .tw-pad { grid-template-columns: repeat(4, 46px); gap: 8px; bottom: 20px; }
+  .tw-pad button { width: 46px; height: 46px; font-size: 20px; border-radius: 12px; }
+  .tw-cam { bottom: 20px; }
+  .tw-cam button { width: 42px; height: 42px; font-size: 19px; }
+}
+@media (max-width: 760px) {
+  .tw-msg { font-size: 13px; padding: 8px 14px; white-space: normal; text-align: center; }
+  .tw-bar { bottom: 10px; width: max-content; }
+  .tw-pad { bottom: 70px; right: 10px; }
+  .tw-cam { bottom: 70px; left: 10px; }
+  #twgame .sp-tips .sp-hint { display: none; }
+}
+body.anim-off #twgame * { animation: none !important; transition: none !important; }

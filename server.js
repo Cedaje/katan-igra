@@ -6,9 +6,10 @@ const { Game, GameError } = require('./game');
 const { BattleshipGame } = require('./brodovi');
 const { SpeedGame } = require('./brzina');
 const { TypeDuel } = require('./kucanje');
+const { TowerGame } = require('./toranj');
 const GLAS = require('./glas');
 // sve igre na sajtu: kljuc je vrsta igre
-const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame, kucanje: TypeDuel };
+const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame, kucanje: TypeDuel, toranj: TowerGame };
 const kindOf = (g) => g.kind || 'ostrvo';
 const { timeoutTick } = require('./bot');
 const PROFILES = require('./profiles');
@@ -23,6 +24,13 @@ app.get(['/studio', '/studio.html'], (_req, res) => {
   res.set({ 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
   res.sendFile(path.join(__dirname, 'public', 'studio.html'));
 });
+// 3D i fizika za Klimavi toranj (ucitava se tek kad igrac udje u tu igru); zipovano jer su fajlovi veliki
+const compression = require('compression');
+const LIB = { maxAge: '7d', immutable: true };
+app.use('/lib', compression());
+app.use('/lib/three', express.static(path.join(__dirname, 'node_modules', 'three', 'build'), LIB));
+app.use('/lib/three-addons', express.static(path.join(__dirname, 'node_modules', 'three', 'examples', 'jsm'), LIB));
+app.use('/lib/rapier', express.static(path.join(__dirname, 'node_modules', '@dimforge', 'rapier3d-compat', 'dist'), LIB));
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/health', (_req, res) => res.send('ok'));
 
@@ -194,7 +202,7 @@ setInterval(() => {
 // ---- admin: sobe ----
 function adminRooms() {
   return [...games.values()].sort((a, b) => b.lastActivity - a.lastActivity).map((g) => ({
-    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'kucanje' ? 'kucanje' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
+    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'kucanje' ? 'kucanje' : g.kind === 'toranj' ? 'toranj' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
     players: g.players.map((p) => ({ id: p.id, name: p.name, connected: !!p.connected, out: !!(p.quit || p.kicked) })),
   }));
 }
@@ -331,6 +339,16 @@ io.on('connection', (socket) => {
     }
     broadcast(game);
     if (['settings', 'kick', 'start'].includes(type)) sendRooms();
+  });
+
+  // Klimavi toranj: igrac na potezu salje polozaje kocaka, server ih samo prosledi ostalima u sobi
+  socket.on('tw', (buf) => {
+    const game = games.get(socket.data.code);
+    if (!game || game.kind !== 'toranj' || socket.data.spectator || !game.canStream(socket.data.pid)) return;
+    const size = buf && (buf.byteLength ?? buf.length);
+    if (typeof size !== 'number' || size > 8192) return;
+    game.lastActivity = Date.now();
+    socket.to(game.code).volatile.emit('tw', buf);
   });
 
   socket.on('disconnect', () => {

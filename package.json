@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node test/kucanje.js && node test/brzina.js && node test/glas.js && node test/brodovi.js && node test/profiles.js && node test/features.js && node test/sim.js 60 && node test/bots.js 30"
+    "test": "node test/toranj.js && node test/kucanje.js && node test/brzina.js && node test/glas.js && node test/brodovi.js && node test/profiles.js && node test/features.js && node test/sim.js 60 && node test/bots.js 30"
   },
   "repository": {
     "type": "git",
@@ -21,9 +21,12 @@
   },
   "homepage": "https://github.com/Cedaje/katan-igra#readme",
   "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "compression": "^1.8.2",
     "express": "^4.22.3",
     "pg": "^8.23.1",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "socket.io-client": "^4.8.4"

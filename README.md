@@ -4,6 +4,7 @@ Sajt sa društvenim igrama u browseru. Na početku biraš igru, a profil (ime, a
 
 - **⛵ Ostrvo Trgovaca** (2 do 8 igrača): gradi sela i gradove na ostrvu od šestouglova, trguj sirovinama i prvi stigni do 10 poena.
 - **⚓ Potapanje brodova** (2 igrača): tajno rasporedi flotu na tablu 10×10 i potopi protivničke brodove. Klasična flota (10 brodova) ili velika (5), pogodak = gađaš opet, brodovi se dodiruju ili ne, revanš.
+- **🧱 Klimavi toranj** (2 do 6 igrača): drveni toranj sa pravom fizikom (3D). Igrači redom izvlače po jednu kocku i stavljaju je na vrh; sve se klima, a ko sruši toranj, gubi.
 
 ## Šta ima Ostrvo Trgovaca
 - Sobe sa linkom za prijatelje (2–4 igrača obična tabla, 5–6 i 7–8 veća tabla)
@@ -33,6 +34,11 @@ Igrači snimaju svoj glas preko scene iz filma, a muzika i efekti ostaju. Solo i
 - Video i zvuk se čuvaju u istoj bazi (tabela `ot_media`). Besplatna Neon baza ima 500 MB, pa su najbolje kratke scene (do 2–3 minuta).
 - AI odvajanje glasa radi u browseru ([web-audio-separation](https://github.com/incidentist/web-audio-separation), MIT, model Kim_Vocal_2 sa Hugging Face, ONNX Runtime sa jsDelivr). Server ne radi ništa teško.
 - Snimci igrača se čuvaju samo u memoriji servera dok soba postoji. Video za preuzimanje pravi browser.
+
+## Klimavi toranj (3D i fizika)
+- 3D je [Three.js](https://threejs.org) (MIT), a fizika [Rapier](https://rapier.rs) (Apache-2.0); oba dolaze iz `npm install`, server ih šalje na `/lib/...` i učitavaju se tek kad partija počne.
+- Fiziku računa browser igrača koji je na potezu i 20 puta u sekundi šalje položaje kocaka ostalima (server ih samo prosledi). Na kraju poteza server pamti toranj, pa sledeći igrač nastavlja od tog stanja.
+- `toranj.js` pravila (potezi, rušenje, revanš), `public/toranj-fizika.mjs` toranj i „ruka“, `public/toranj3d.mjs` scena i kontrole, `public/toranj.js` ekran igre.
 
 ## Za programere
 - `game.js` sva pravila Ostrva Trgovaca
