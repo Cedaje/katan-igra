@@ -47,6 +47,8 @@ const emptyGame = {
   brodovi: () => ({ games: 0, wins: 0, shots: 0, hits: 0, sunk: 0, lost: 0, flawless: 0, bestAcc: 0, streak: 0, bestStreak: 0, playMs: 0 }),
   // Pozajmi glas: scene (odigrane runde), replike (snimljene), duel = runde sa glasanjem, wins = najbolji glas, votes = dobijeni glasovi
   glas: () => ({ games: 0, lines: 0, duels: 0, wins: 0, votes: 0, playMs: 0 }),
+  // Brzina: cards = odigrane karte, bestMs = najbrza pobeda (ms, 0 = jos nema)
+  brzina: () => ({ games: 0, wins: 0, draws: 0, cards: 0, bestMs: 0, streak: 0, bestStreak: 0, playMs: 0 }),
 };
 function gstatsOf(p) {
   p.gstats = p.gstats && typeof p.gstats === 'object' ? p.gstats : {};
@@ -102,6 +104,7 @@ function claim(code) {
 // posle zavrsene partije upisi rezultate svih igraca
 function recordGame(game) {
   if (game.kind === 'glas') return recordGlas(game);
+  if (game.kind === 'brzina') return recordSpeed(game);
   if (game.statsSaved || game.phase !== 'ended' || !game.winner) return;
   if (game.kind === 'brodovi') return recordBattleship(game);
   game.statsSaved = true;
@@ -145,6 +148,24 @@ function recordGlas(game) {
   dirty = true;
 }
 
+// Brzina: rezultat jedne runde (i nereseno kad istekne vreme)
+function recordSpeed(game) {
+  if (game.statsSaved || game.phase !== 'ended' || (!game.winner && !game.draw)) return;
+  game.statsSaved = true;
+  const dur = Math.max(0, (game.endedAt || Date.now()) - (game.startedAt || game.endedAt || Date.now()));
+  for (const pl of game.players) {
+    const p = get(pl.token); if (!p) continue;
+    const s = gstatsOf(p).brzina;
+    s.games++; s.cards += pl.st?.played || 0; s.playMs += dur;
+    if (game.draw) { s.draws++; s.streak = 0; } else if (game.winner === pl.id) {
+      s.wins++; s.streak++; s.bestStreak = Math.max(s.bestStreak, s.streak);
+      if (!game.forfeit && !game.reason && dur > 0) s.bestMs = s.bestMs ? Math.min(s.bestMs, dur) : dur;
+    } else s.streak = 0;
+    p.updated = Date.now();
+  }
+  dirty = true;
+}
+
 // Potapanje brodova: rezultat jedne bitke (i kad protivnik napusti bitku)
 function recordBattleship(game) {
   game.statsSaved = true;
@@ -179,7 +200,7 @@ function filterLook(token, data) {
 
 // tabela najboljih: samo igraci sa bar jednom odigranom partijom
 function leaderboard(myToken, kind) {
-  if (kind === 'brodovi' || kind === 'glas') return leaderboardGame(myToken, kind);
+  if (kind === 'brodovi' || kind === 'glas' || kind === 'brzina') return leaderboardGame(myToken, kind);
   const rows = Object.entries(profiles).filter(([, p]) => p.stats && p.stats.games > 0 && !p.banned).map(([t, p]) => {
     const s = { ...emptyStats(), ...p.stats }, pr = p.prefs || {};
     return {
@@ -201,7 +222,7 @@ function leaderboardGame(myToken, kind) {
       frame: pr.frame || 'nema', title: pr.title || 0,
       games: s.games, wins: s.wins, pct: Math.round((s.wins / s.games) * 100), sunk: s.sunk,
       acc: s.shots ? Math.round((s.hits / s.shots) * 100) : 0, bestStreak: s.bestStreak,
-      votes: s.votes || 0, lines: s.lines || 0, duels: s.duels || 0,
+      votes: s.votes || 0, lines: s.lines || 0, duels: s.duels || 0, cards: s.cards || 0, bestMs: s.bestMs || 0,
     };
   });
   rows.sort((a, b) => b.wins - a.wins || b.pct - a.pct || b.games - a.games);

@@ -49,6 +49,12 @@
                 <div class="hub-meta"><span>👤 solo ili 👥 2–8</span><span>⏱️ 5–15 min</span><span class="hub-open" data-open="glas"></span></div></div>
               <span class="hub-play">Igraj ›</span>
             </button>
+            <button class="hub-card" data-kind="brzina" title="Otvori sobe za Brzinu">
+              <div class="hub-art art-brzina"><svg viewBox="0 0 220 150" id="hubSpeed"></svg></div>
+              <div class="hub-txt"><h2>⚡ Brzina</h2><p>Kartaška igra bez čekanja: oba igrača u isto vreme bacaju kartu za jedan veću ili manju. Ko pre ostane bez karata, pobeđuje.</p>
+                <div class="hub-meta"><span>👥 2 igrača</span><span>⏱️ 2–5 min</span><span class="hub-open" data-open="brzina"></span></div></div>
+              <span class="hub-play">Igraj ›</span>
+            </button>
             <div class="hub-card soon"><div class="hub-art art-soon">🎲🃏♟️</div><div class="hub-txt"><h2>Uskoro još igara</h2><p>Nove igre stižu na isto mesto, sa istim profilom.</p></div></div>
           </div>
         </div>
@@ -79,6 +85,7 @@
             <svg viewBox="-110 -100 220 200" width="200"><g id="promoHex"></g></svg>
           </div>
           <div class="promo-art hidden" id="promoArtG"><svg viewBox="0 0 220 150" width="220" id="promoGlas"></svg></div>
+          <div class="promo-art hidden" id="promoArtS"><svg viewBox="0 0 220 150" width="220" id="promoSpeed"></svg></div>
           <div class="promo-art hidden" id="promoArtB"><svg viewBox="0 0 220 150" width="220" id="promoSea"></svg></div>
           <h2 id="promoH">Gradi. Trguj. Pobedi.</h2>
           <p id="promoP">Napravi sobu, pošalji link prijateljima i igrajte zajedno u browseru. Od 2 do 8 igrača.</p>
@@ -223,6 +230,34 @@
     <div id="bsEnd" class="bs-end hidden"></div>
   </section>
 
+  <!-- Brzina (kartaska igra) -->
+  <section id="spgame" class="hidden">
+    <div class="sp-corner left">
+      <button id="spExit" class="sp-cbtn" title="Napusti igru i vrati se na sobe">🚪</button>
+      <button id="spRules" class="sp-cbtn" title="Pravila igre">📖</button>
+    </div>
+    <div class="sp-corner right">
+      <button id="spSound" class="sp-cbtn" title="Zvuk">🔊</button>
+      <button id="spSideBtn" class="sp-cbtn" title="Dnevnik i ćaskanje">💬<i id="spBadge"></i></button>
+    </div>
+    <div class="sp-main">
+      <div class="sp-center" id="spCenter">
+        <div class="sp-hud" id="spHud"></div>
+        <div class="sp-body" id="spBody"></div>
+      </div>
+      <aside class="bs-side sp-side" id="spSide">
+        <button id="spSideClose" class="side-close" title="Zatvori panel">✕ Nazad na sto</button>
+        <div class="sp-room" id="spRoom"></div>
+        <div class="bs-log" id="spLog"></div>
+        <div class="bs-chatbox">
+          <div id="spChat" class="chat-list"></div>
+          <form class="chat-form" id="spChatForm"><input maxlength="300" placeholder="Pošalji poruku" autocomplete="off"><button>➤</button></form>
+        </div>
+      </aside>
+    </div>
+    <div id="spEnd" class="bs-end hidden"></div>
+  </section>
+
   <!-- Pozajmi glas -->
   <section id="glgame" class="hidden">
     <header class="bs-top">
@@ -263,6 +298,7 @@
   <script src="client.js"></script>
   <script src="brodovi-rules.js"></script>
   <script src="brodovi.js"></script>
+  <script src="brzina.js"></script>
   <script src="glas-engine.js"></script>
   <script src="glas.js"></script>
 </body>
