@@ -176,7 +176,7 @@ const KIND_INFO = {
   toranj: { name: 'Klimavi toranj', ico: '🧱', nav: '🧱' },
 };
 // beta igre (sada Pozajmi glas): vide se samo u tabu "Beta", posle admin lozinke
-const BETA_KINDS = ['glas'];
+const BETA_KINDS = ['glas', 'toranj'];
 let betaOn = false;
 const shownKinds = () => Object.entries(KIND_INFO).filter(([k]) => betaOn || !BETA_KINDS.includes(k));
 // druge igre (Potapanje brodova, Pozajmi glas) imaju svoj ekran
