@@ -1,5 +1,6 @@
-// Pravila igre "Duel kucanja" za 2 igraca. Oba igraca vide istu rec; ko je prvi tacno otkuca, dobija poen.
-// Pak na stolu klizi ka strani onoga ko gubi (kao potezanje konopca). Prvi do zadatog broja reci pobedjuje.
+// Pravila igre "Duel kucanja" za 2 do 6 igraca. Svi vide istu rec; ko je prvi tacno otkuca, dobija poen.
+// Za 2 igraca pak klizi ka strani onoga ko gubi (potezanje konopca), a za vise igraca svako ima svoju stazu (trka).
+// Prvi do zadatog broja reci pobedjuje.
 // Server je jedini sudija: prihvata samo prvu tacnu rec za trenutni broj reci (wordNo).
 const { GameError, COLORS, LOOKS } = require('./game');
 const { WORDS } = require('./kucanje-reci');
@@ -14,6 +15,7 @@ const TIMES = [0, 60, 120, 180, 300];
 const LENS = ['kratke', 'srednje', 'duge', 'mesano'];
 const KVS = ['lake', 'stroge'];
 const MISSES = ['slobodno', 'kazna'];
+const MAX_PLAYERS = [2, 3, 4, 5, 6];
 const COUNT_MS = 3000; // odbrojavanje pre pocetka
 const GAP_MS = 1300; // pauza posle osvojene reci (vidi se ko je bio brzi)
 
@@ -60,6 +62,8 @@ class TypeDuel {
     if (s.len !== undefined && LENS.includes(s.len)) st.len = s.len;
     if (s.kv !== undefined && KVS.includes(s.kv)) st.kv = s.kv;
     if (s.miss !== undefined && MISSES.includes(s.miss)) st.miss = s.miss;
+    // broj mesta ne moze ispod broja igraca koji su vec u sobi
+    if (s.maxPlayers !== undefined && MAX_PLAYERS.includes(Number(s.maxPlayers))) st.maxPlayers = Math.max(Number(s.maxPlayers), this.players?.length || 0, 2);
   }
 
   uniqueName(n) {
@@ -70,7 +74,7 @@ class TypeDuel {
 
   addPlayer(name, token) {
     if (this.phase !== 'lobby') fail('Igra je već počela.');
-    if (this.players.length >= 2) fail('Soba je puna (2 igrača).');
+    if (this.players.length >= this.settings.maxPlayers) fail(`Soba je puna (${this.settings.maxPlayers} igrača).`);
     const used = new Set(this.players.map((p) => p.color));
     const pl = {
       id: 'p' + Math.random().toString(36).slice(2, 9),
@@ -104,6 +108,8 @@ class TypeDuel {
   }
 
   newRound() {
+    // ko je napustio prethodnu rundu, ne igra revans
+    this.players = this.players.filter((p) => !p.quit);
     this.round++;
     this.winner = null;
     this.draw = false;
@@ -187,38 +193,46 @@ class TypeDuel {
     this.deadline = null;
     this.gapUntil = null;
     winner.score = (winner.score || 0) + 1;
-    this.addLog(forfeit ? `🏆 ${winner.name} pobeđuje jer je protivnik napustio igru.` : `🏆 ${winner.name} je prvi otkucao ${this.settings.target} reči i pobedio!`);
+    this.addLog(forfeit ? `🏆 ${winner.name} pobeđuje jer su ostali napustili igru.` : `🏆 ${winner.name} je prvi otkucao ${this.settings.target} reči i pobedio!`);
   }
 
-  // isteklo vreme: pobedjuje ko ima vise reci
+  // isteklo vreme: pobedjuje ko ima najvise reci (ako ih je vise sa istim brojem, nereseno)
   finishByTime() {
-    const [a, b] = this.players;
+    const live = this.players.filter((p) => !p.quit);
+    const best = Math.max(...live.map((p) => p.pts));
+    const top = live.filter((p) => p.pts === best);
+    const score = live.map((p) => p.pts).sort((x, y) => y - x).join(':');
     this.reason = '⏰ Vreme je isteklo.';
-    if (a.pts === b.pts) {
+    if (top.length > 1) {
       this.phase = 'ended'; this.winner = null; this.draw = true; this.endedAt = Date.now(); this.deadline = null; this.gapUntil = null;
-      this.addLog(`⏰ Vreme je isteklo. Nerešeno ${a.pts}:${b.pts}.`);
+      this.addLog(`⏰ Vreme je isteklo. Nerešeno (${score}).`);
       return;
     }
-    const w = a.pts > b.pts ? a : b;
+    const w = top[0];
     this.finish(w);
-    this.log[this.log.length - 1].text = `🏆 ${w.name} pobeđuje sa više reči kad je isteklo vreme (${Math.max(a.pts, b.pts)}:${Math.min(a.pts, b.pts)}).`;
+    this.log[this.log.length - 1].text = `🏆 ${w.name} pobeđuje sa najviše reči kad je isteklo vreme (${score}).`;
   }
 
   rematch(pl) {
     if (this.phase !== 'ended') fail('Runda još traje.');
-    if (this.players.length < 2 || this.players.some((p) => p.quit)) fail('Protivnik je otišao. Napravi novu sobu.');
+    const live = this.players.filter((p) => !p.quit);
+    if (live.length < 2) fail('Protivnici su otišli. Napravi novu sobu.');
     pl.rematch = true;
     this.addLog(`🔁 ${pl.name} želi revanš.`);
-    if (this.players.every((p) => p.rematch)) this.newRound();
+    if (live.every((p) => p.rematch)) this.newRound();
   }
 
   quit(pl) {
     if (pl.quit) return;
     pl.quit = true;
     this.addLog(`🚪 ${pl.name} je napustio igru.`);
-    const foe = this.other(pl.id);
-    if ((this.phase === 'count' || this.phase === 'play') && foe && !foe.quit) this.finish(foe, true);
-    else if (this.phase !== 'ended') this.phase = 'ended';
+    // igra se nastavlja dok su bar dvojica u igri; poslednji preostali pobedjuje
+    const live = this.players.filter((p) => !p.quit);
+    if (this.phase === 'count' || this.phase === 'play') {
+      if (live.length === 1) this.finish(live[0], true);
+      else if (!live.length) this.phase = 'ended';
+    } else if (this.phase !== 'ended') this.phase = 'ended';
+    if (this.phase === 'ended' && this.players.every((p) => p.rematch || p.quit) && live.length >= 2) this.newRound();
   }
 
   removePlayer(by, pid) {
