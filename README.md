@@ -4,6 +4,7 @@ Sajt sa društvenim igrama u browseru. Na početku biraš igru, a profil (ime, a
 
 - **⛵ Ostrvo Trgovaca** (2 do 8 igrača): gradi sela i gradove na ostrvu od šestouglova, trguj sirovinama i prvi stigni do 10 poena.
 - **⚓ Potapanje brodova** (2 igrača): tajno rasporedi flotu na tablu 10×10 i potopi protivničke brodove. Klasična flota (10 brodova) ili velika (5), pogodak = gađaš opet, brodovi se dodiruju ili ne, revanš.
+- **💪 Obaranje ruku** (2 igrača): pritiskaj brže od protivnika i obori mu ruku na sto. Lako (Space), srednje (slovo sa ekrana) ili teško (kombinacije od 4 slova), runde, vreme i kazna za grešku po izboru.
 - **🧱 Klimavi toranj** (2 do 6 igrača): drveni toranj sa pravom fizikom (3D). Igrači redom izvlače po jednu kocku i stavljaju je na vrh; sve se klima, a ko sruši toranj, gubi.
 
 ## Šta ima Ostrvo Trgovaca
