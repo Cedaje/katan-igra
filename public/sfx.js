@@ -139,6 +139,10 @@ const SFX = (() => {
     // Klimavi toranj: drveni kvrc kad kocka udari (jacina zavisi od udarca) i rusenje tornja
     wood(v = 0.3) { const f = 190 + Math.random() * 160; tone(f, 0.07, { type: 'triangle', vol: Math.min(0.45, v), to: f * 0.7 }); noise(0.035, { vol: Math.min(0.3, v * 0.6), freq: 1400 + Math.random() * 900, q: 2.5 }); },
     tumble() { for (let i = 0; i < 14; i++) knock(i * 0.06 + Math.random() * 0.05, 140 + Math.random() * 180, 0.32 - i * 0.015); noise(0.8, { vol: 0.12, freq: 600, to: 200, q: 0.6 }); },
+    // Obaranje ruku: kratak "pritisak" (visina malo varira), kombo, greska i udarac ruke o sto
+    grunt() { const f = 120 + Math.random() * 40; tone(f, 0.06, { type: 'square', vol: 0.07, to: f * 0.8 }); noise(0.04, { vol: 0.07, freq: 500 + Math.random() * 300, q: 1.5 }); },
+    combo() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, { type: 'triangle', vol: 0.18, at: i * 0.05 })); },
+    slam() { tone(90, 0.35, { vol: 0.5, to: 45 }); noise(0.25, { vol: 0.35, freq: 400, to: 150, q: 0.8 }); knock(0.02, 160, 0.3); },
     shuffle() { for (let i = 0; i < 5; i++) { tone(160 + i * 15, 0.08, { vol: 0.15, at: i * 0.07, to: 110 }); } },
   };
 

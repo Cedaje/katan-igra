@@ -7,9 +7,10 @@ const { BattleshipGame } = require('./brodovi');
 const { SpeedGame } = require('./brzina');
 const { TypeDuel } = require('./kucanje');
 const { TowerGame } = require('./toranj');
+const { ArmGame } = require('./ruke');
 const GLAS = require('./glas');
 // sve igre na sajtu: kljuc je vrsta igre
-const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame, kucanje: TypeDuel, toranj: TowerGame };
+const KINDS = { ostrvo: Game, brodovi: BattleshipGame, glas: GLAS.GlasGame, brzina: SpeedGame, kucanje: TypeDuel, toranj: TowerGame, ruke: ArmGame };
 const kindOf = (g) => g.kind || 'ostrvo';
 const { timeoutTick } = require('./bot');
 const PROFILES = require('./profiles');
@@ -111,7 +112,7 @@ function saveGames() {
   if (!dirty) return Promise.resolve();
   dirty = false;
   const list = [...games.values()].filter((g) => g.phase !== 'ended').map((g) => {
-    const { botTimer, ...data } = g; // eslint-disable-line no-unused-vars
+    const { botTimer, sendTimer, ...data } = g; // eslint-disable-line no-unused-vars
     return data;
   });
   return STORE.save('games', SAVE_FILE, list);
@@ -124,6 +125,7 @@ async function loadGames() {
       const g = Object.assign(Object.create((KINDS[data.kind] || Game).prototype), data);
       g.emptySince = Date.now();
       g.botTimer = null;
+      g.sendTimer = null;
       for (const p of g.players) p.connected = false;
       games.set(g.code, g);
     }
@@ -151,7 +153,7 @@ function newCode() {
 const roomSockets = (code) => [...io.of('/').sockets.values()].filter((s) => s.data.code === code);
 
 // igra koja traje (moze da se gleda)
-const LIVE = new Set(['setup', 'play', 'place', 'battle', 'record', 'show', 'vote', 'count']);
+const LIVE = new Set(['setup', 'play', 'place', 'battle', 'record', 'show', 'vote', 'count', 'pin']);
 function roomList(beta) {
   return [...games.values()]
     .filter((g) => (g.phase === 'lobby' || LIVE.has(g.phase)) && !g.settings.private && g.players.length && (beta || !BETA_KINDS.has(kindOf(g))))
@@ -199,10 +201,18 @@ setInterval(() => {
   }
 }, 500);
 
+// Obaranje ruku: brzi tajmer (odbrojavanje, kraj runde i klizanje ruku moraju da budu tacni)
+setInterval(() => {
+  for (const g of games.values()) {
+    if (g.kind !== 'ruke' || g.emptySince) continue;
+    try { if (g.tick()) broadcast(g); } catch (e) { console.error('timer', e); }
+  }
+}, 100);
+
 // ---- admin: sobe ----
 function adminRooms() {
   return [...games.values()].sort((a, b) => b.lastActivity - a.lastActivity).map((g) => ({
-    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'kucanje' ? 'kucanje' : g.kind === 'toranj' ? 'toranj' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
+    code: g.code, kind: kindOf(g), phase: g.phase, map: g.kind === 'brodovi' ? 'brodovi' : g.kind === 'brzina' ? 'brzina' : g.kind === 'kucanje' ? 'kucanje' : g.kind === 'toranj' ? 'toranj' : g.kind === 'ruke' ? 'ruke' : g.kind === 'glas' ? (g.scene?.title || '') : g.settings.map, last: g.lastActivity,
     players: g.players.map((p) => ({ id: p.id, name: p.name, connected: !!p.connected, out: !!(p.quit || p.kicked) })),
   }));
 }
@@ -328,6 +338,8 @@ io.on('connection', (socket) => {
       if (type === 'look') data = PROFILES.filterLook(game.p(socket.data.pid)?.token, data);
       game.action(socket.data.pid, type, data);
       reply(cb, { ok: true });
+      // cesti pritisci (Obaranje ruku): stanje se salje skupljeno, najvise ~20 puta u sekundi
+      if (game.throttled && game.throttled(type)) { if (!game.sendTimer) game.sendTimer = setTimeout(() => { game.sendTimer = null; broadcast(game); }, 45); return; }
     } catch (e) {
       if (!(e instanceof GameError)) console.error(e);
       return reply(cb, { ok: false, error: e instanceof GameError ? e.message : 'Greška na serveru.' });
